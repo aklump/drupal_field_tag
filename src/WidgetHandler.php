@@ -49,50 +49,38 @@ final class WidgetHandler {
     $this->fieldName = $field_definition->getName();
   }
 
-  private function getSubmittedValues(): array {
-    if (!$this->formState->isSubmitted()) {
-      return [];
-    }
-    $field_name = $this->itemList->getFieldDefinition()->getName();
-
-    $values = $this->formState->getValue($field_name, []);
-    $values = array_filter(array_map(function ($item) {
-      if (is_array($item) && isset($item['field_tag'])) {
-        return $item['field_tag'];
-      }
-
-      return NULL;
-    }, $values));
-
-    return $values;
-  }
-
+  /**
+   * The default value of each row's tag input, keyed by delta.
+   *
+   * Each row gets its own item's value: the item's "field_tag" when it states
+   * one (an entity being built from a submitted form), otherwise the tag
+   * stored for that item (matched by item key, not position). Values are never
+   * taken from other rows, so a reorder or an AJAX rebuild can't move them.
+   *
+   * After the first build, Form API uses each input's own submitted value,
+   * which travels with its row; these defaults matter for new rows.
+   *
+   * @return string[]
+   *   Rows that should show an input, keyed by delta; '' for untagged.
+   */
   public function getValues(): array {
-    $highest = $this->getHighestDelta();
-    $values = $this->getStoredValues();
-    $expected_size = $highest + 1;
+    $stored = $this->getStoredValues();
+    $values = [];
     foreach ($this->itemList as $item) {
       $delta = $item->getName();
-      if (isset($item->field_tag)) {
-
-        // For the widget we want to have ", " separation.
-        $values[$delta] = implode(', ', Tags::create($item->field_tag)->all());
+      if (!is_numeric($delta) || !$this->showFieldTagInputByFieldItem($item)) {
+        continue;
       }
+      $item_values = $item->getValue();
+      $value = is_array($item_values) && isset($item_values['field_tag'])
+        ? (string) $item_values['field_tag']
+        : ($stored[$delta] ?? '');
+      // For the widget we want to have ", " separation.
+      $values[$delta] = implode(', ', Tags::create($value)->all());
     }
-
-    $submitted_values = $this->getSubmittedValues();
-    if ($submitted_values) {
-      $values = $submitted_values;
-    }
-
-    // We may need to have empty values for untagged items to reach our expected
-    // size, if so fill those with ''.
-    $values += array_fill(0, $expected_size, '');
-
-    // Make sure we don't return values for items that no longer exist.
-    $count = count($values);
-    if ($count > $expected_size) {
-      $values = array_slice($values, 0, $expected_size);
+    if (!$values) {
+      // An empty field still offers an input on its first row.
+      $values[0] = '';
     }
 
     return $values;
@@ -115,18 +103,6 @@ final class WidgetHandler {
     }
 
     return $stored_values;
-  }
-
-  private function getHighestDelta() {
-    $deltas = [0];
-    foreach ($this->itemList as $item) {
-      $delta = $item->getName();
-      if (is_numeric($delta) && $this->showFieldTagInputByFieldItem($item)) {
-        $deltas[] = $delta;
-      }
-    }
-
-    return max($deltas);
   }
 
   /**
@@ -153,8 +129,6 @@ final class WidgetHandler {
     }
 
     return TRUE;
-
-    return !$item->isEmpty();
   }
 
   public function getSettings(): array {
