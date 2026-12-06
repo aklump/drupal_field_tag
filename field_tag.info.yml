@@ -2,9 +2,9 @@ name: 'Field Tag'
 description: 'Allows arbitrary tagging of entity field content instances.'
 package: Fields
 type: module
-core_version_requirement: ^8 || ^9 || ^10
+core_version_requirement: ^9.5 || ^10 || ^11
 version: 0.7.8
-php: 7.1
+php: 8.2
 dependencies:
   - 'drupal:field'
 homepage: 'https://github.com/aklump/drupal_field_tag'

@@ -200,6 +200,7 @@ function field_tag_field_widget_complete_form_alter(&$field_widget_complete_form
 
 
   $values = $widget->getValues();
+  $field_name = $context['items']->getName();
 
   // Add the field tag input to all items in the field when there is a $value
   // set.  The value will only be set on items that have values, so the final
@@ -218,7 +219,11 @@ function field_tag_field_widget_complete_form_alter(&$field_widget_complete_form
       '#placeholder' => $settings['placeholder'] ?? '',
       '#description' => $settings['description'] ?? '',
       '#default_value' => $values[$delta] ?? '',
-      '#attributes' => ['class' => ['field-tag']],
+      '#attributes' => [
+        'class' => ['field-tag'],
+        // A stable hook for end-to-end tests; never style or script it.
+        'data-testid' => "field-tag__{$field_name}__{$delta}",
+      ],
     ];
   }
 }
