@@ -1,0 +1,23 @@
+<?php
+
+/**
+ * Implements hook_field_tag_paragraphs_bundle_alter().
+ */
+function field_tag_paragraphs_test_field_tag_paragraphs_bundle_alter(string &$bundle, string $field_tag) {
+  if ($bundle === 'container') {
+    $bundle = 'spacer';
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_presave() for paragraph.
+ *
+ * Records the command each new paragraph was created by.
+ */
+function field_tag_paragraphs_test_paragraph_presave($paragraph) {
+  if (isset($paragraph->_field_tag_paragraphs['field_tag'])) {
+    $seen = \Drupal::state()->get('field_tag_paragraphs_test.seen', []);
+    $seen[] = $paragraph->_field_tag_paragraphs['field_tag'];
+    \Drupal::state()->set('field_tag_paragraphs_test.seen', $seen);
+  }
+}
