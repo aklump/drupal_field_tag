@@ -4,7 +4,6 @@ use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Element;
-use Drupal\field\FieldConfigInterface;
 use Drupal\field_tag\Entity\FieldTagInterface;
 use Drupal\field_tag\Event\FieldTagEvents;
 use Drupal\field_tag\Event\TagEvent;
@@ -270,15 +269,8 @@ function field_tag_entity_delete(EntityInterface $entity) {
   $field_tag_service = Drupal::service('field_tag');
 
   if ($entity instanceof FieldTagInterface) {
-    // https://www.drupal.org/node/3159012
-    if (version_compare(\Drupal::VERSION, '9.1.0', '>=')) {
-      Drupal::service('event_dispatcher')
-        ->dispatch(new TagEvent($entity), FieldTagEvents::TAG_REMOVED);
-    }
-    else {
-      Drupal::service('event_dispatcher')
-        ->dispatch(FieldTagEvents::TAG_REMOVED, new TagEvent($entity));
-    }
+    Drupal::service('event_dispatcher')
+      ->dispatch(new TagEvent($entity), FieldTagEvents::TAG_REMOVED);
   }
 
   elseif ($field_tag_service->getTaggedFieldDefinitionsByEntity($entity)) {
@@ -302,29 +294,21 @@ function field_tag_field_storage_config_delete(EntityInterface $entity) {
   // exists on the entity and so we mark any tags associated with that field as
   // deleted for better housekeeping.  This flag can be used to prune the
   // entities by developers if they so desire.
-  Drupal::database()->update('field_tag')
-    ->fields(['deleted' => TRUE])
-    ->condition('parent_entity', $entity->getEntityTypeId())
+  // Rows flagged by an earlier deletion of a field with the same name are
+  // purged first; they would collide with these on the unique item key.
+  /** @var \Drupal\field\FieldStorageConfigInterface $entity */
+  $database = Drupal::database();
+  $database->delete('field_tag')
+    ->condition('parent_entity', $entity->getTargetEntityTypeId())
+    ->condition('field_name', $entity->getName())
+    ->condition('deleted', 1)
+    ->execute();
+  $database->update('field_tag')
+    ->fields(['deleted' => 1])
+    ->condition('parent_entity', $entity->getTargetEntityTypeId())
     ->condition('field_name', $entity->getName())
     ->execute();
 }
-
-
-//function field_tag_form_alter(&$form, FormStateInterface $form_state) {
-//  if (empty($form['#entity_type']) || !isset($form['meta'])) {
-//    return;
-//  }
-//  $form['field_tag_visibility'] = [
-//    '#type' => 'details',
-//    '#title' => t(FIELD_TAG_DEFAULT_LABEL),
-//    '#attributes' => ['class' => ['node-form-field-tags']],
-//    '#group' => 'advanced',
-//    [
-//      '#markup' => \Drupal\Core\Render\Markup::create(t('<input type="checkbox" class="js-field-tag-visibility"/> Reveal tags')),
-//    ],
-//  ];
-//}
-
 
 /**
  * Implements hook_migrate_source_info_alter().
@@ -406,17 +390,9 @@ function field_tag_form_node_form_alter(array &$form, FormStateInterface $form_s
     return;
   }
 
-  // Analyze the settings to get the appropriate label to use.
-  $labels = array_map(function (FieldConfigInterface $config) {
-    return $config->getThirdPartySettings('field_tag')['title'] ?? '';
-  }, $definitions);
-  $labels = array_count_values($labels);
-  arsort($labels, SORT_NUMERIC);
-  $label = key($labels);
-  $label = NULL;
-  if (empty($label)) {
-    $label = FIELD_TAG_DEFAULT_LABEL;
-  }
+  // The per-field input titles are usually singular ("Tag"), so the sidebar
+  // uses the module's default, plural label.
+  $label = FIELD_TAG_DEFAULT_LABEL;
 
   // Show all that tags attached to this entity.
   $used = $field_tag_service->getAllFieldTagsByParent($entity);

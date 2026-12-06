@@ -36,6 +36,9 @@ class EntityUpdate {
       return;
     }
     foreach ($this->fieldTagService->getTaggedFieldDefinitionsByEntity($entity) as $field) {
+      if (!$entity->hasField($field->getName())) {
+        continue;
+      }
       $list = $entity->get($field->getName());
       if ($list instanceof FieldItemListInterface) {
         $this->reconciler->reconcile($list);

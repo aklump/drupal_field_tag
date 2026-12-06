@@ -16,6 +16,13 @@ The use case for which this was written is this. Allow the tagging of images on 
 * Tags are not case-sensitive.
 * Tags may contain spaces.
 * Tags must be unique; duplicates will be removed.
+* A tag belongs to its item, not to the item's position: reordering, adding or removing items never moves a tag to another item.
+
+## Requirements
+
+* PHP 8.2 or newer.
+* Drupal 9.5, 10 or 11.
+* Upgrading from 0.x? Read _Upgrading_ in the [documentation](https://aklump.github.io/field_tag) before running `drush updb`.
 
 ## Install with Composer
 

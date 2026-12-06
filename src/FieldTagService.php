@@ -174,6 +174,11 @@ class FieldTagService {
     foreach ($parents as $id => $parent) {
       foreach ($this->getTaggedFieldDefinitionsByEntity($parent) as $definition) {
         $field_name = $definition->getName();
+        // The definitions are cached per request; a field deleted since is
+        // gone from the entity.
+        if (!$parent->hasField($field_name)) {
+          continue;
+        }
         $list = $parent->get($field_name);
         $by_delta = self::matchRowsToItems($list, $rows_by_parent[$id][$field_name] ?? []);
         foreach ($list as $delta => $item) {

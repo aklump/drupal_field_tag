@@ -120,7 +120,7 @@ class FieldTag extends ContentEntityBase implements FieldTagInterface, \JsonSeri
         ->load($entity_id);
     }
     catch (Exception $exception) {
-      watchdog_exception('field_tag', $exception);
+      $this->getLogger('field_tag')->error('@message', ['@message' => $exception->getMessage()]);
 
       return NULL;
     }

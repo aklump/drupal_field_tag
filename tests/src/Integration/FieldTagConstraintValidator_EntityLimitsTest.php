@@ -8,7 +8,7 @@ use Drupal\Tests\field_tag\Integration\TestTraits\RuleTestTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers FieldTagConstraintValidator
+ * @covers \Drupal\field_tag\Plugin\Validation\Constraint\FieldTagConstraintValidator
  */
 final class FieldTagConstraintValidator_EntityLimitsTest extends TestCase {
 

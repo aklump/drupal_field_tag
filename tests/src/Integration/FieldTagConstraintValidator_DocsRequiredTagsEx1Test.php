@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 
 
 /**
- * @covers FieldTagConstraintValidator
+ * @covers \Drupal\field_tag\Plugin\Validation\Constraint\FieldTagConstraintValidator
  */
 final class FieldTagConstraintValidator_DocsRequiredTagsEx1Test extends TestCase {
 
