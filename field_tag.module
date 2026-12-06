@@ -229,6 +229,24 @@ function field_tag_field_widget_complete_form_alter(&$field_widget_complete_form
 }
 
 /**
+ * Implements hook_entity_load().
+ *
+ * Every item of a tagged field gets its stored tags as $item->fieldTag. This
+ * runs after the persistent entity cache is read, so tags are never cached
+ * with the entity.
+ */
+function field_tag_entity_load(array $entities, $entity_type_id) {
+  if ($entity_type_id === 'field_tag') {
+    return;
+  }
+  $service = Drupal::service('field_tag');
+  if (!in_array($entity_type_id, $service->getTaggableEntityTypeIds(), TRUE)) {
+    return;
+  }
+  $service->attachToEntities($entities);
+}
+
+/**
  * Implements hook_entity_insert().
  */
 function field_tag_entity_insert(EntityInterface $entity) {

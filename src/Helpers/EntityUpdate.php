@@ -41,6 +41,8 @@ class EntityUpdate {
         $this->reconciler->reconcile($list);
       }
     }
+    // Bring each item's fieldTag in line with what was just stored.
+    $this->fieldTagService->attachToEntities([$entity]);
   }
 
 }
