@@ -6,8 +6,8 @@ use AKlump\Drupal\PHPUnit\Integration\Framework\MockObject\MockDrupalEntityTrait
 use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\field_tag\FieldStorageHandler;
 use Drupal\field_tag\FieldTagService;
-use PHPUnit\Framework\TestCase;
 use Drupal\Tests\field_tag\Integration\TestTraits\FieldTagMockTrait;
+use PHPUnit\Framework\TestCase;
 
 /**
  * @covers \Drupal\field_tag\FieldStorageHandler::getStorageActions

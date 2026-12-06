@@ -4,8 +4,8 @@ namespace Drupal\Tests\field_tag\Integration;
 
 use Drupal\field_tag\Plugin\Validation\Constraint\FieldTagConstraintValidator;
 use Drupal\field_tag\Rule\Rule;
-use PHPUnit\Framework\TestCase;
 use Drupal\Tests\field_tag\Integration\TestTraits\RuleTestTrait;
+use PHPUnit\Framework\TestCase;
 
 /**
  * @covers FieldTagConstraintValidator

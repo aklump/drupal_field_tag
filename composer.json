@@ -24,7 +24,7 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Drupal\\Tests\\field_tag\\": "tests"
+            "Drupal\\Tests\\field_tag\\": "tests/src/"
         }
     }
 }

@@ -3,8 +3,8 @@
 namespace Drupal\Tests\field_tag\Integration\TestTraits;
 
 use Drupal\Core\Entity\EntityInterface;
-use Drupal\field_tag\Entity\FieldTagInterface;
 use Drupal\Core\Entity\FieldableEntityInterface;
+use Drupal\field_tag\Entity\FieldTagInterface;
 use Drupal\field_tag\FieldStorageHandler;
 
 trait FieldTagMockTrait {

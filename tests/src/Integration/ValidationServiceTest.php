@@ -2,7 +2,6 @@
 
 namespace Drupal\Tests\field_tag\Integration;
 
-use Drupal\field_tag\Plugin\Validation\Constraint\FieldTagConstraint;
 use Drupal\field_tag\Rule\Rule;
 use Drupal\field_tag\Service\ValidationService;
 use PHPUnit\Framework\TestCase;

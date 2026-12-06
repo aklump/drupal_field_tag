@@ -5,8 +5,8 @@ namespace Drupal\Tests\field_tag\Integration;
 use AKlump\Drupal\PHPUnit\Integration\Framework\MockObject\MockDrupalEntityTrait;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\field_tag\FieldTagService;
-use PHPUnit\Framework\TestCase;
 use Drupal\Tests\field_tag\Integration\TestTraits\FieldTagMockTrait;
+use PHPUnit\Framework\TestCase;
 
 class GetStorageActionsTest extends TestCase {
 
