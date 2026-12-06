@@ -8,12 +8,10 @@ namespace Drupal\Tests\field_tag\Kernel;
  * @group field_tag
  * @covers \Drupal\field_tag\Helpers\EntityUpdate
  * @uses \Drupal\field_tag\FieldTagService
- * @uses \Drupal\field_tag\FieldStorageHandler
  * @uses \Drupal\field_tag\Entity\FieldTag
  * @uses \Drupal\field_tag\Tags
- * @uses \Drupal\field_tag\Helpers\Dedupe
- * @uses \Drupal\field_tag\Helpers\Compare
- * @uses \Drupal\field_tag\Helpers\GetComparisonValue
+ * @uses \Drupal\field_tag\Storage\Reconciler
+ * @uses \Drupal\field_tag\ItemKey
  * @uses \Drupal\field_tag\Event\TagEvent
  */
 class FieldTagRoundTripTest extends FieldTagKernelTestBase {

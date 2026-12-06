@@ -6,14 +6,14 @@ use Drupal\Core\Entity\ContentEntityBase;
 use Drupal\Core\Entity\EntityChangedTrait;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
+use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\Entity\RevisionableInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Logger\LoggerChannelTrait;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\field_tag\Helpers\Dedupe;
+use Drupal\field_tag\ItemKey;
 use Drupal\field_tag\Tags;
 use Exception;
-use RuntimeException;
 
 /**
  * Defines the Field tag entity.
@@ -36,6 +36,7 @@ use RuntimeException;
  *   label = @Translation("Field tag"),
  *   handlers = {
  *     "storage" = "Drupal\Core\Entity\Sql\SqlContentEntityStorage",
+ *     "storage_schema" = "Drupal\field_tag\Storage\FieldTagStorageSchema",
  *   },
  *   base_table = "field_tag",
  *   data_table = "field_tag_field_data",
@@ -54,12 +55,16 @@ class FieldTag extends ContentEntityBase implements FieldTagInterface, \JsonSeri
   use LoggerChannelTrait;
 
   /**
-   * Load FieldTag entity instance by parent entity/field/delta.
+   * Load the FieldTag of the item now at a position in a parent field.
    *
-   * If the field_tag entity does not exist then a new instance will be
-   * returned with the $parent context already applied.
+   * The position is resolved to the item's key (see \Drupal\field_tag\ItemKey)
+   * on the parent as it is in memory, so the tag returned is the one that
+   * belongs to that item, wherever it was when it was tagged.
    *
-   * @param \Drupal\Core\Entity\EntityInterface $entity
+   * If the item has no stored tag, a new, unsaved instance is returned with
+   * the item's context already applied.
+   *
+   * @param \Drupal\Core\Entity\EntityInterface $parent
    *   This is the entity where the field exists to which the tag is attached.
    * @param string $field_name
    *   The name of the field the tag is attached to.
@@ -68,56 +73,19 @@ class FieldTag extends ContentEntityBase implements FieldTagInterface, \JsonSeri
    *
    * @return \Drupal\field_tag\Entity\FieldTagInterface
    *   An existing (in the db) or new instance with supplied context.
+   *
+   * @deprecated in field_tag:1.0.0 and is removed from field_tag:2.0.0. Use
+   *   \Drupal\field_tag\FieldTagService::getFieldTagsByItem() instead.
    */
   public static function loadByParentField(EntityInterface $parent, string $field_name, int $delta = 0): FieldTagInterface {
-    try {
-      // Field tags only exist in database AFTER the parent has been created.
-      if (!$parent->isNew()) {
-
-        // TODO Static cache optimize?
-        $query = \Drupal::entityTypeManager()
-          ->getStorage('field_tag')
-          ->getQuery()
-          ->accessCheck(FALSE)
-          ->condition('deleted', 0)
-          ->condition('parent_entity', $parent->getEntityTypeId())
-          ->condition('parent_id', $parent->id())
-          ->condition('field_name', $field_name)
-          ->condition('delta', $delta);
-        $ids = $query->execute();
-
-        if (count($ids) > 1) {
-          // This is an error condition, however we will try to gracefully
-          // handle it before making a log entry.
-          $deduper = new Dedupe();
-          $entities = FieldTag::loadMultiple($ids);
-          $entities = $deduper($entities);
-          $ids = array_map(function (FieldTagInterface $field_tag) {
-            return $field_tag->id();
-          }, $entities);
-        }
-
-        if (count($ids) > 1) {
-          \Drupal::logger('field_tag')
-            ->critical(sprintf('Too many instances (%d) for field: %s exist in the entity table for parent entity (%s %d).  See documentation for more info.', count($ids), $field_name, $parent->getEntityTypeId(), $parent->id()));
-        }
-
-        $id = array_pop($ids);
-        if ($id) {
-          return static::load($id);
-        }
+    if (!$parent->isNew()) {
+      $by_delta = \Drupal::service('field_tag')->getFieldTagsByItem($parent, $field_name);
+      if (isset($by_delta[$delta])) {
+        return $by_delta[$delta];
       }
     }
-    catch (Exception $exception) {
-      watchdog_exception('field_tag', $exception);
-    }
 
-    return static::createFromTags(
-      new Tags(),
-      $parent,
-      $field_name,
-      $delta,
-    );
+    return static::createFromTags(new Tags(), $parent, $field_name, $delta);
   }
 
   /**
@@ -182,14 +150,21 @@ class FieldTag extends ContentEntityBase implements FieldTagInterface, \JsonSeri
    * {@inheritdoc}
    */
   public function getTargetEntity(): ?EntityInterface {
-    $parent = $this->getParentEntity()->get($this->field_name->value);
-    if (!$parent || !method_exists($parent, 'referencedEntities')) {
+    $parent = $this->getParentEntity();
+    $field_name = $this->getFieldName();
+    if (!$parent instanceof FieldableEntityInterface || !$parent->hasField($field_name)) {
       return NULL;
     }
-    $entities = $parent->referencedEntities();
-    $delta = $this->delta->value;
+    $list = $parent->get($field_name);
+    $item_key = (string) $this->get('item_key')->value;
+    $occurrence = (int) $this->get('occurrence')->value;
+    foreach (ItemKey::forList($list) as $delta => [$key, $nth]) {
+      if ($key === $item_key && $nth === $occurrence) {
+        return $list->get($delta)->entity ?? NULL;
+      }
+    }
 
-    return $entities[$delta] ?? NULL;
+    return NULL;
   }
 
   /**
@@ -250,7 +225,18 @@ class FieldTag extends ContentEntityBase implements FieldTagInterface, \JsonSeri
       ->setLabel(t('Parent field name'));
 
     $fields['delta'] = BaseFieldDefinition::create('integer')
-      ->setLabel(t('Parent field delta'));
+      ->setLabel(t('Parent field delta'))
+      ->setDescription(t('The last known position of the item; informational, rewritten on every save.'));
+
+    $fields['item_key'] = BaseFieldDefinition::create('string')
+      ->setLabel(t('Item key'))
+      ->setDescription(t('Identifies the tagged item: the target ID for reference, paragraph, image and file items; "#<delta>" for items without a target.'))
+      ->setSetting('max_length', 64);
+
+    $fields['occurrence'] = BaseFieldDefinition::create('integer')
+      ->setLabel(t('Occurrence'))
+      ->setDescription(t('0 normally; 1, 2… when the same target appears more than once in the field.'))
+      ->setDefaultValue(0);
 
     $fields['tag'] = BaseFieldDefinition::create('string')
       ->setLabel(t('Tag'));
@@ -274,19 +260,36 @@ class FieldTag extends ContentEntityBase implements FieldTagInterface, \JsonSeri
   }
 
   /**
-   * Create a new entity from a Tags instance.
+   * Create a new, unsaved entity for the item at a position in a parent field.
+   *
+   * The item's key is computed from the parent as it is in memory; when the
+   * position holds no keyable item, the position itself is used.
    *
    * @param \Drupal\field_tag\Tags $tags
+   * @param \Drupal\Core\Entity\EntityInterface $parent
+   * @param string $field_name
+   * @param int $delta
    *
    * @return \Drupal\field_tag\Entity\FieldTag
    */
   public static function createFromTags(Tags $tags, EntityInterface $parent, string $field_name, int $delta = 0): FieldTag {
+    $item_key = ItemKey::positionKey($delta);
+    $occurrence = 0;
+    if ($parent instanceof FieldableEntityInterface && $parent->hasField($field_name)) {
+      $keys = ItemKey::forList($parent->get($field_name));
+      if (isset($keys[$delta][0])) {
+        [$item_key, $occurrence] = $keys[$delta];
+      }
+    }
+
     return static::create([
       'tag' => strval($tags),
       'parent_entity' => $parent->getEntityTypeId(),
       'parent_id' => $parent->id(),
       'field_name' => $field_name,
       'delta' => $delta,
+      'item_key' => $item_key,
+      'occurrence' => $occurrence,
     ]);
   }
 

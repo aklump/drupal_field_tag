@@ -11,7 +11,7 @@ use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\TypedData\TypedDataInterface;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\FieldConfigInterface;
-use Drupal\field_tag\Entity\FieldTag;
+use Drupal\field_tag\Entity\FieldTagInterface;
 use Drupal\paragraphs\ParagraphInterface;
 use InvalidArgumentException;
 use RuntimeException;
@@ -120,12 +120,16 @@ class FieldTagService {
     if (isset($this->entity->field_tag_attached)) {
       return $this;
     }
-    $tags = $this->getAllFieldTagsByParent($this->entity);
-    foreach ($tags as $tag) {
-      $field_name = $tag->getFieldName();
-      if ($this->entity->hasField($field_name)) {
-        $delta = $tag->getDelta();
-        if (($item = $this->entity->get($field_name)->get($delta))) {
+    $field_names = array_unique(array_map(function (FieldTagInterface $tag) {
+      return $tag->getFieldName();
+    }, $this->getAllFieldTagsByParent($this->entity)));
+    foreach ($field_names as $field_name) {
+      if (!$this->entity->hasField($field_name)) {
+        continue;
+      }
+      $list = $this->entity->get($field_name);
+      foreach ($this->getFieldTagsByItem($this->entity, $field_name) as $delta => $tag) {
+        if (($item = $list->get($delta))) {
           $item->fieldTag = $tag;
         }
       }
@@ -133,6 +137,46 @@ class FieldTagService {
     $this->entity->field_tag_attached = TRUE;
 
     return $this;
+  }
+
+  /**
+   * Get the stored tags of a parent field, matched to its current items.
+   *
+   * @param \Drupal\Core\Entity\EntityInterface $parent
+   *   The parent entity.
+   * @param string $field_name
+   *   A field on $parent.
+   *
+   * @return \Drupal\field_tag\Entity\FieldTagInterface[]
+   *   Keyed by the delta of the item each tag belongs to; untagged items are
+   *   absent.
+   *
+   * @see \Drupal\field_tag\ItemKey
+   */
+  public function getFieldTagsByItem(EntityInterface $parent, string $field_name): array {
+    if (!$parent instanceof FieldableEntityInterface || !$parent->hasField($field_name)) {
+      return [];
+    }
+    $rows = [];
+    foreach ($this->getAllFieldTagsByParent($parent, $field_name) as $row) {
+      $item_key = $row->get('item_key')->value;
+      if ($item_key === NULL || $item_key === '') {
+        continue;
+      }
+      $hash = ItemKey::hash($item_key, (int) $row->get('occurrence')->value);
+      // Should duplicates exist, the newest wins.
+      if (!isset($rows[$hash]) || $rows[$hash]->id() < $row->id()) {
+        $rows[$hash] = $row;
+      }
+    }
+    $by_delta = [];
+    foreach (ItemKey::forList($parent->get($field_name)) as $delta => [$item_key, $occurrence]) {
+      if ($item_key !== NULL && isset($rows[ItemKey::hash($item_key, $occurrence)])) {
+        $by_delta[$delta] = $rows[ItemKey::hash($item_key, $occurrence)];
+      }
+    }
+
+    return $by_delta;
   }
 
   /**
@@ -281,14 +325,15 @@ class FieldTagService {
   public function getFieldTagsByParagraph(ParagraphInterface $paragraph): array {
     $parent = $paragraph->getParentEntity();
     $parent_field = $paragraph->parent_field_name->value ?? NULL;
+    if (!$parent || !$parent_field || !$parent->hasField($parent_field)) {
+      return [];
+    }
     $target_id = $paragraph->id();
+    $by_delta = $this->getFieldTagsByItem($parent, $parent_field);
     $field_tags = [];
-    foreach ($parent->{$parent_field} as $delta => $item) {
-      if ($item->target_id == $target_id) {
-        $field_tag = FieldTag::loadByParentField($parent, $parent_field, $delta);
-        if ((string) $field_tag) {
-          $field_tags[] = $field_tag;
-        }
+    foreach ($parent->get($parent_field) as $delta => $item) {
+      if ($item->target_id == $target_id && isset($by_delta[$delta]) && (string) $by_delta[$delta]) {
+        $field_tags[] = $by_delta[$delta];
       }
     }
 

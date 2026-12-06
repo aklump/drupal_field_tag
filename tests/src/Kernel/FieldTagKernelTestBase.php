@@ -141,6 +141,40 @@ abstract class FieldTagKernelTestBase extends KernelTestBase {
   }
 
   /**
+   * The stored tag of each referenced item, keyed by "<target ID>|<occurrence>".
+   *
+   * @return string[]
+   *   Sorted by key; read straight from the table.
+   */
+  protected function tagsByTarget(EntityInterface $parent, string $field_name): array {
+    $rows = $this->container->get('database')
+      ->select('field_tag', 'ft')
+      ->fields('ft', ['item_key', 'occurrence', 'tag'])
+      ->condition('parent_entity', $parent->getEntityTypeId())
+      ->condition('parent_id', $parent->id())
+      ->condition('field_name', $field_name)
+      ->condition('deleted', 0)
+      ->execute()
+      ->fetchAll();
+    $tags = [];
+    foreach ($rows as $row) {
+      $key = $row->item_key . '|' . $row->occurrence;
+      $this->assertArrayNotHasKey($key, $tags, "Only one row per item: $key");
+      $tags[$key] = $row->tag;
+    }
+    ksort($tags);
+
+    return $tags;
+  }
+
+  /**
+   * Target IDs as strings, for building tagsByTarget() expectations.
+   */
+  protected function t(int $index): string {
+    return (string) $this->targets[$index]->id();
+  }
+
+  /**
    * Read the stored rows for one parent field straight from the table.
    *
    * @return array[]

@@ -8,7 +8,6 @@ use Drupal\Core\Field\FieldItemInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\field\Entity\FieldConfig;
-use Drupal\field_tag\Entity\FieldTag;
 use Drupal\file\Plugin\Field\FieldType\FileItem;
 
 final class WidgetHandler {
@@ -105,15 +104,14 @@ final class WidgetHandler {
    */
   private function getStoredValues(): array {
     $stored_values = [];
-    try {
-      foreach ($this->itemList as $item) {
-        $delta = $item->getName();
-        $stored_values[$delta] = FieldTag::loadByParentField($this->entity, $this->fieldName, $delta)
-          ->getValue();
-      }
+    if (!$this->entity || $this->entity->isNew()) {
+      return $stored_values;
     }
-    catch (\Exception $exception) {
-      watchdog_exception('field_tag', $exception);
+    $by_delta = \Drupal::service('field_tag')
+      ->getFieldTagsByItem($this->entity, $this->fieldName);
+    foreach ($this->itemList as $item) {
+      $delta = $item->getName();
+      $stored_values[$delta] = isset($by_delta[$delta]) ? $by_delta[$delta]->getValue() : '';
     }
 
     return $stored_values;

@@ -41,3 +41,55 @@ function field_tag_update_8002() {
 
   return t('FieldTag: `changed` field was installed.');
 }
+
+/**
+ * Add item_key and occurrence, which tie each tag to its item.
+ */
+function field_tag_update_9001() {
+  $update_manager = Drupal::entityDefinitionUpdateManager();
+  $item_key = BaseFieldDefinition::create('string')
+    ->setLabel(t('Item key'))
+    ->setSetting('max_length', 64);
+  $update_manager->installFieldStorageDefinition('item_key', 'field_tag', 'field_tag', $item_key);
+  $occurrence = BaseFieldDefinition::create('integer')
+    ->setLabel(t('Occurrence'))
+    ->setDefaultValue(0);
+  $update_manager->installFieldStorageDefinition('occurrence', 'field_tag', 'field_tag', $occurrence);
+
+  return t('FieldTag: item_key and occurrence were installed.');
+}
+
+/**
+ * Key every existing tag to the item it is on today; merge duplicates.
+ *
+ * Preview first with:
+ * drush php:eval 'print \Drupal::service("field_tag.converter")->dryRun();'
+ */
+function field_tag_update_9002(&$sandbox) {
+  /** @var \Drupal\field_tag\Conversion\Converter $converter */
+  $converter = Drupal::service('field_tag.converter');
+  if (!isset($sandbox['total'])) {
+    $sandbox['total'] = max(1, $converter->countRemaining());
+    $sandbox['report'] = new \Drupal\field_tag\Conversion\ConversionReport();
+  }
+  $converter->convert(FALSE, 50, $sandbox['report']);
+  $remaining = $converter->countRemaining();
+  $sandbox['#finished'] = $remaining ? 1 - $remaining / $sandbox['total'] : 1;
+  if ($sandbox['#finished'] >= 1) {
+    $report = (string) $sandbox['report'];
+    Drupal::logger('field_tag')->notice('Tag conversion: @report', ['@report' => $report]);
+
+    // Plain text: the report quotes tag values, which t() would escape.
+    return 'FieldTag conversion: ' . $report;
+  }
+}
+
+/**
+ * Add the one-row-per-item unique key and the parent index.
+ */
+function field_tag_update_9003() {
+  $update_manager = Drupal::entityDefinitionUpdateManager();
+  $update_manager->updateEntityType(Drupal::entityTypeManager()->getDefinition('field_tag'));
+
+  return t('FieldTag: one row per tagged item is now enforced.');
+}
