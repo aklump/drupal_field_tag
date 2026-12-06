@@ -6,6 +6,8 @@ chapters:
     title: General
     pages:
       - readme
+      - how_tags_are_stored
+      - upgrading
       - relationships
       - issues
       - changelog

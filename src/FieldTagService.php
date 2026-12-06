@@ -8,10 +8,11 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
+use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\TypedData\TypedDataInterface;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\FieldConfigInterface;
-use Drupal\field_tag\Entity\FieldTag;
+use Drupal\field_tag\Entity\FieldTagInterface;
 use Drupal\paragraphs\ParagraphInterface;
 use InvalidArgumentException;
 use RuntimeException;
@@ -83,7 +84,7 @@ class FieldTagService {
       }
     }
     catch (\Exception $exception) {
-      watchdog_exception('field_tag', $exception);
+      $this->logException($exception);
     }
 
     return [];
@@ -117,22 +118,145 @@ class FieldTagService {
     // We have to set this because this method may be chained and followed by
     // ::getItemsTaggedBy.
     $this->entity = $entity;
-    if (isset($this->entity->field_tag_attached)) {
-      return $this;
+    // Loaded entities already carry their tags (field_tag_entity_load()); this
+    // only does work for an entity built in memory or explicitly reset.
+    if (empty($this->entity->field_tag_attached)) {
+      $this->attachToEntities([$this->entity]);
     }
-    $tags = $this->getAllFieldTagsByParent($this->entity);
-    foreach ($tags as $tag) {
-      $field_name = $tag->getFieldName();
-      if ($this->entity->hasField($field_name)) {
-        $delta = $tag->getDelta();
-        if (($item = $this->entity->get($field_name)->get($delta))) {
-          $item->fieldTag = $tag;
+
+    return $this;
+  }
+
+  /**
+   * Set $item->fieldTag on every tagged item of the given entities.
+   *
+   * One query covers all entities of one type. Items without a stored tag get
+   * no fieldTag. Marks each entity with field_tag_attached = TRUE.
+   *
+   * @param \Drupal\Core\Entity\EntityInterface[] $entities
+   *   Entities of one entity type.
+   *
+   * @see \field_tag_entity_load()
+   */
+  public function attachToEntities(array $entities): void {
+    $parents = [];
+    foreach ($entities as $entity) {
+      if ($entity instanceof FieldableEntityInterface && $this->getTaggedFieldDefinitionsByEntity($entity)) {
+        $entity->field_tag_attached = TRUE;
+        if (!$entity->isNew()) {
+          $parents[$entity->id()] = $entity;
         }
       }
     }
-    $this->entity->field_tag_attached = TRUE;
+    if (!$parents) {
+      return;
+    }
+    $rows_by_parent = [];
+    try {
+      $storage = $this->entityTypeManager->getStorage('field_tag');
+      $ids = $storage->getQuery()
+        ->accessCheck(FALSE)
+        ->condition('deleted', 0)
+        ->condition('parent_entity', reset($parents)->getEntityTypeId())
+        ->condition('parent_id', array_map('strval', array_keys($parents)), 'IN')
+        ->exists('item_key')
+        ->sort('id')
+        ->execute();
+      foreach ($ids ? $storage->loadMultiple($ids) : [] as $row) {
+        $rows_by_parent[$row->get('parent_id')->value][$row->getFieldName()][] = $row;
+      }
+    }
+    catch (\Exception $exception) {
+      $this->logException($exception);
 
-    return $this;
+      return;
+    }
+    foreach ($parents as $id => $parent) {
+      foreach ($this->getTaggedFieldDefinitionsByEntity($parent) as $definition) {
+        $field_name = $definition->getName();
+        // The definitions are cached per request; a field deleted since is
+        // gone from the entity.
+        if (!$parent->hasField($field_name)) {
+          continue;
+        }
+        $list = $parent->get($field_name);
+        $by_delta = self::matchRowsToItems($list, $rows_by_parent[$id][$field_name] ?? []);
+        foreach ($list as $delta => $item) {
+          if (isset($by_delta[$delta])) {
+            $item->fieldTag = $by_delta[$delta];
+          }
+          elseif (isset($item->fieldTag)) {
+            unset($item->fieldTag);
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * Match stored rows to the items of a list by their keys.
+   *
+   * @param \Drupal\Core\Field\FieldItemListInterface $list
+   * @param \Drupal\field_tag\Entity\FieldTagInterface[] $rows
+   *   The rows of the list's field, in id order.
+   *
+   * @return \Drupal\field_tag\Entity\FieldTagInterface[]
+   *   Keyed by delta. Should several rows share a key, the newest wins.
+   */
+  public static function matchRowsToItems(FieldItemListInterface $list, array $rows): array {
+    $by_hash = [];
+    foreach ($rows as $row) {
+      $item_key = $row->get('item_key')->value;
+      if ($item_key === NULL || $item_key === '') {
+        continue;
+      }
+      $hash = ItemKey::hash($item_key, (int) $row->get('occurrence')->value);
+      if (!isset($by_hash[$hash]) || $by_hash[$hash]->id() < $row->id()) {
+        $by_hash[$hash] = $row;
+      }
+    }
+    $by_delta = [];
+    if ($by_hash) {
+      foreach (ItemKey::forList($list) as $delta => [$item_key, $occurrence]) {
+        if ($item_key !== NULL && isset($by_hash[ItemKey::hash($item_key, $occurrence)])) {
+          $by_delta[$delta] = $by_hash[ItemKey::hash($item_key, $occurrence)];
+        }
+      }
+    }
+
+    return $by_delta;
+  }
+
+  private function logException(\Throwable $exception): void {
+    \Drupal::logger('field_tag')->error('%type: @message in %function (line %line of %file).', [
+      '%type' => get_class($exception),
+      '@message' => $exception->getMessage(),
+      '%function' => __METHOD__,
+      '%line' => $exception->getLine(),
+      '%file' => $exception->getFile(),
+    ]);
+  }
+
+  /**
+   * Get the stored tags of a parent field, matched to its current items.
+   *
+   * @param \Drupal\Core\Entity\EntityInterface $parent
+   *   The parent entity.
+   * @param string $field_name
+   *   A field on $parent.
+   *
+   * @return \Drupal\field_tag\Entity\FieldTagInterface[]
+   *   Keyed by the delta of the item each tag belongs to; untagged items are
+   *   absent.
+   *
+   * @see \Drupal\field_tag\ItemKey
+   */
+  public function getFieldTagsByItem(EntityInterface $parent, string $field_name): array {
+    if (!$parent instanceof FieldableEntityInterface || !$parent->hasField($field_name)) {
+      return [];
+    }
+
+    return self::matchRowsToItems($parent->get($field_name), $this->getAllFieldTagsByParent($parent, $field_name));
   }
 
   /**
@@ -281,14 +405,15 @@ class FieldTagService {
   public function getFieldTagsByParagraph(ParagraphInterface $paragraph): array {
     $parent = $paragraph->getParentEntity();
     $parent_field = $paragraph->parent_field_name->value ?? NULL;
+    if (!$parent || !$parent_field || !$parent->hasField($parent_field)) {
+      return [];
+    }
     $target_id = $paragraph->id();
+    $by_delta = $this->getFieldTagsByItem($parent, $parent_field);
     $field_tags = [];
-    foreach ($parent->{$parent_field} as $delta => $item) {
-      if ($item->target_id == $target_id) {
-        $field_tag = FieldTag::loadByParentField($parent, $parent_field, $delta);
-        if ((string) $field_tag) {
-          $field_tags[] = $field_tag;
-        }
+    foreach ($parent->get($parent_field) as $delta => $item) {
+      if ($item->target_id == $target_id && isset($by_delta[$delta]) && (string) $by_delta[$delta]) {
+        $field_tags[] = $by_delta[$delta];
       }
     }
 

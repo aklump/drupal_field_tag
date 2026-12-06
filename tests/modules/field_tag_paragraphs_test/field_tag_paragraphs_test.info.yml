@@ -1,0 +1,6 @@
+name: 'Field Tag Paragraphs test'
+type: module
+description: 'Maps the "container" command name to a real bundle, for tests.'
+package: Testing
+core_version_requirement: ^9.5 || ^10 || ^11
+hidden: true
