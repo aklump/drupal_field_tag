@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - When field_tag_paragraph processes an item, redirect to the node edit form to immediately begin editing.
 
-## [Unreleased]
+## [1.0.0] - 2026-12-28
 
 Read _Upgrading from 0.x_ before running `drush updb`.
 
@@ -24,6 +24,7 @@ Read _Upgrading from 0.x_ before running `drush updb`.
 - A dry run of the data conversion: `drush php:eval 'print \Drupal::service("field_tag.converter")->dryRun();'`.
 - Updates 9001–9003 convert existing rows, merge duplicates (the newest wins) and add a one-row-per-item unique key.
 - Any content entity type can hold tags: an entity type is taggable once one of its fields has tagging turned on. Before, only nodes, custom blocks and paragraphs could, and tags on other types (commerce products, groups…) were read but never saved.
+- Documentation: a Vocabulary page, Relationships diagrams, Adding Paragraphs with Tags, Documenting Your Tags for Editors, and a full list of validation rule criteria.
 - Kernel tests for saving, loading, conversion, paragraphs, paragraph commands, deleting, validation and the migrate source.
 
 ### Changed
@@ -47,6 +48,8 @@ Read _Upgrading from 0.x_ before running `drush updb`.
 
 - Saving a node could drop a newly typed tag, create duplicate rows, or move tags onto other items.
 - Deleting a tagged field's storage now flags its rows as deleted; before, it flagged none.
+- `field_tag_paragraphs`: a second command in the same save could act on the wrong item. A command naming a bundle that doesn't exist now adds nothing and keeps its tag.
+- After reordering items, an edit form rebuilt by AJAX could show a tag input with another item's tags.
 - Between deploying 1.0 and running `drush updb`, tags are read by position as in 0.x instead of failing with "'item_key' not found", and saving leaves them alone.
 
 ## [0.7.5] - 2024-11-26

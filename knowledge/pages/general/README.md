@@ -46,8 +46,11 @@ The field tags themselves exist as `FieldTag` entity instances. When a field whi
 
 ## Manage form display
 
-1. Node forms will include a list of field tags in the Advanced area, but only if one or more fields have field tags enabled.
-1. You may control this form element by going to _Manage form display_ for a given node type and changing the weight or disabling this element.
+Node forms with at least one tagged field get two sidebar panels: _Tags used_, the tags on this node, and _Tags help_, the tags your site documents with `hook_field_tag_tags_info()`. Move or turn either off under _Manage form display_ for each content type. See _Documenting Your Tags for Editors_ in the [documentation](https://aklump.github.io/field_tag).
+
+## Adding paragraphs with tags
+
+The included _Field Tag Automation - Create Paragraphs_ module (`field_tag_paragraphs`) turns tags such as `add text after` on a paragraph field into new paragraphs when the entity is saved. See _Adding Paragraphs with Tags_ in the [documentation](https://aklump.github.io/field_tag).
 
 ## Contributing
 

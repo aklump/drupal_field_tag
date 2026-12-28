@@ -39,7 +39,7 @@ The words these docs use, simplest first.
 | **States tags** | An item states tags when its values include `field_tag`, as a submitted form always does. On save, an item that states tags gets exactly those (an empty string removes them); an item that doesn't keeps the tags it has. |
 | **Rule** | A validation rule for tags, from `hook_field_tag_validation_rules()`. See [Tag Validation Rules](@validation). |
 | **`TAG_ADDED`, `TAG_REMOVED`** | The events fired when an item's tags change. See [Tag-Related Events](@events). |
-| **Paragraph command** | A tag such as `add foo after` or `add foo+bar before` on a paragraph field, read by the _field\_tag\_paragraphs_ module on save. It adds new, empty paragraphs of those types next to the item, then the command's tag is removed. |
+| **Paragraph command** | A tag such as `add foo after` or `add foo+bar before` on a paragraph field, read by the _field\_tag\_paragraphs_ module on save. It adds new, empty paragraphs of those types next to the item, then the command's tag is removed. See [Adding Paragraphs with Tags](@paragraph_commands). |
 
 ## Not to be confused with
 

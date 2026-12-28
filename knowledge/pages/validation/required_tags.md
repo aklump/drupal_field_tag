@@ -12,7 +12,7 @@ Here is the scenario:  You have a node bundle called `blog_entry`, it has `field
 Here's how to write that rule:
 
 ```php
-use Drupal\field_tag\Rule;
+use Drupal\field_tag\Rule\Rule;
 
 $rule = (new Rule())
   ->condition(Rule::BUNDLE, 'blog_entry')
@@ -31,7 +31,7 @@ The reason for this rule, is that you've decided to display only some of those f
 Here's how to write that rule:
 
 ```php
-use Drupal\field_tag\Rule;
+use Drupal\field_tag\Rule\Rule;
 
 $rule = (new Rule())
   ->condition(Rule::ENTITY, ['node', 'block_content'], 'in')

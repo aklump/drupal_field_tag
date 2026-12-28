@@ -5,16 +5,22 @@ tags: ''
 
 # Retroactive Validation
 
-You can use the following snippets to help in writing rules retroactively.
+Adding [validation rules](@validation) to a site that already has tags? First find out which tags are in use and where, so the rules fit the content and don't reject pages that are fine. These queries run against the `field_tag` table; the column names in their results match the rule criteria (`only_on_entities` is `Rule::ENTITY`, and so on).
 
-Determine the entity types currently having tags:
+Every tag, with the entity type and field it is used on, for any host entity type:
 
 ```sql
-select distinct(parent_entity) as 'only_on_entities'
-from field_tag;
+select distinct tag           as tag_value,
+                parent_entity as only_on_entities,
+                field_name    as only_on_fields
+from field_tag
+where deleted < 1
+order by tag_value;
 ```
 
-Then for each entity type do something like the flowing examples for nodes and paragraphs.
+Each row's `tag` holds all of one item's tags, comma-separated, so a result can read `hero,thumb`.
+
+The bundles live in each entity type's own table. Here are nodes and paragraphs:
 
 ```sql
 select distinct tag           as tag_value,

@@ -11,6 +11,7 @@ chapters:
       - issues
       - upgrading
       - changelog
+      - paragraph_commands
   -
     id: validation
     title: Validation
@@ -24,6 +25,7 @@ chapters:
     pages:
       - in_code
       - block_field_item_access
+      - tag_help
   -
     id: developing
     title: Developing
