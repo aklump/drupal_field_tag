@@ -23,6 +23,7 @@ Read _Upgrading from 0.x_ before running `drush updb`.
 - `FieldTagService::getFieldTagsByItem()` and `FieldTagService::attachToEntities()`.
 - A dry run of the data conversion: `drush php:eval 'print \Drupal::service("field_tag.converter")->dryRun();'`.
 - Updates 9001–9003 convert existing rows, merge duplicates (the newest wins) and add a one-row-per-item unique key.
+- Any content entity type can hold tags: an entity type is taggable once one of its fields has tagging turned on. Before, only nodes, custom blocks and paragraphs could, and tags on other types (commerce products, groups…) were read but never saved.
 - Kernel tests for saving, loading, conversion, paragraphs, paragraph commands, deleting, validation and the migrate source.
 
 ### Changed
@@ -46,6 +47,7 @@ Read _Upgrading from 0.x_ before running `drush updb`.
 
 - Saving a node could drop a newly typed tag, create duplicate rows, or move tags onto other items.
 - Deleting a tagged field's storage now flags its rows as deleted; before, it flagged none.
+- Between deploying 1.0 and running `drush updb`, tags are read by position as in 0.x instead of failing with "'item_key' not found", and saving leaves them alone.
 
 ## [0.7.5] - 2024-11-26
 

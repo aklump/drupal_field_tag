@@ -3,7 +3,10 @@
 namespace Drupal\Tests\field_tag\Integration;
 
 use AKlump\Drupal\PHPUnit\Integration\Framework\MockObject\MockDrupalEntityTrait;
+use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\Core\Config\StorageInterface;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
+use Drupal\Core\Entity\EntityLastInstalledSchemaRepositoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Field\FieldItemInterface;
@@ -159,7 +162,14 @@ class FieldTagServiceTest extends TestCase {
     $this->entityTypeManager = $this->createConfiguredMock(EntityTypeManagerInterface::class, []);
     $this->entityFieldManager = $this->createConfiguredMock(EntityFieldManagerInterface::class, []);
     $this->moduleHandler = $this->createConfiguredMock(ModuleHandlerInterface::class, []);
-    $this->service = new FieldTagService($this->entityTypeManager, $this->entityFieldManager, $this->moduleHandler);
+    $this->service = new FieldTagService(
+      $this->entityTypeManager,
+      $this->entityFieldManager,
+      $this->moduleHandler,
+      $this->createMock(StorageInterface::class),
+      $this->createMock(CacheBackendInterface::class),
+      $this->createMock(EntityLastInstalledSchemaRepositoryInterface::class),
+    );
   }
 
 }

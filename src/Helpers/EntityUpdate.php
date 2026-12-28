@@ -31,8 +31,26 @@ class EntityUpdate {
     );
   }
 
+  /**
+   * Reconcile every tagged field of a saved host entity.
+   *
+   * @param \Drupal\Core\Entity\EntityInterface $entity
+   *   The host entity that was just inserted or updated.
+   */
   public function __invoke(EntityInterface $entity) {
     if ('field_tag' === $entity->getEntityTypeId()) {
+      return;
+    }
+    if (!$this->fieldTagService->isConverted()) {
+      // The table is still as 0.x left it; writing keyed rows now would fail
+      // or be mismatched by the conversion. Leave the stored tags alone.
+      if ($this->fieldTagService->getTaggedFieldDefinitionsByEntity($entity)) {
+        Drupal::logger('field_tag')->warning('Tags on @type @id were not saved: run drush updb to finish updating field_tag.', [
+          '@type' => $entity->getEntityTypeId(),
+          '@id' => $entity->id(),
+        ]);
+      }
+
       return;
     }
     foreach ($this->fieldTagService->getTaggedFieldDefinitionsByEntity($entity) as $field) {

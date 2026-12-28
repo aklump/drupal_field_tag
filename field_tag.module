@@ -4,9 +4,11 @@ use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Element;
+use Drupal\field\FieldConfigInterface;
 use Drupal\field_tag\Entity\FieldTagInterface;
 use Drupal\field_tag\Event\FieldTagEvents;
 use Drupal\field_tag\Event\TagEvent;
+use Drupal\field_tag\FieldTagService;
 use Drupal\field_tag\Helpers\EntityUpdate;
 use Drupal\field_tag\Plugin\migrate\source\FieldTagContentEntity;
 use Drupal\field_tag\Tags;
@@ -487,4 +489,58 @@ function field_tag_entity_type_build(array &$entity_types) {
       $entity_types[$taggable_type]->addConstraint('FieldTagFieldTag');
     }
   }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_insert() for field_config.
+ */
+function field_tag_field_config_insert(FieldConfigInterface $field) {
+  _field_tag_tagging_setting_saved($field, FALSE);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_update() for field_config.
+ */
+function field_tag_field_config_update(FieldConfigInterface $field) {
+  $original = $field->original ?? NULL;
+  $was_tagged = $original instanceof FieldConfigInterface && !empty($original->getThirdPartySetting('field_tag', 'enabled'));
+  _field_tag_tagging_setting_saved($field, $was_tagged);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_delete() for field_config.
+ */
+function field_tag_field_config_delete(FieldConfigInterface $field) {
+  if (!empty($field->getThirdPartySetting('field_tag', 'enabled'))) {
+    _field_tag_tagging_changed();
+  }
+}
+
+/**
+ * React to a field config save that may have turned tagging on or off.
+ *
+ * @param \Drupal\field\FieldConfigInterface $field
+ *   The saved field.
+ * @param bool $was_tagged
+ *   Whether tagging was on before the save.
+ */
+function _field_tag_tagging_setting_saved(FieldConfigInterface $field, bool $was_tagged): void {
+  $is_tagged = !empty($field->getThirdPartySetting('field_tag', 'enabled'));
+  if ($is_tagged !== $was_tagged) {
+    _field_tag_tagging_changed();
+  }
+}
+
+/**
+ * Rebuild what depends on which fields are tagged.
+ *
+ * The set of taggable entity types may have changed, and with it the entity
+ * types that carry the FieldTagFieldTag constraint.
+ *
+ * @see field_tag_entity_type_build()
+ */
+function _field_tag_tagging_changed(): void {
+  Drupal::cache()->delete(FieldTagService::TAGGABLE_TYPES_CID);
+  FieldTagService::resetTaggedFieldCaches();
+  Drupal::entityTypeManager()->clearCachedDefinitions();
 }

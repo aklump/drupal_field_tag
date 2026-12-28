@@ -34,7 +34,7 @@ For example, each image in a multi-value image field can be tagged as `hero`, `t
 ## Configuration
 
 1. Enable this module.
-1. Visit the _Manage fields_ page of a content type, custom block type or paragraph type. Fields on other entity types (users, taxonomy terms, media…) can't be tagged.
+1. Visit the _Manage fields_ page of the entity type that holds the field: a content type, a custom block type, a paragraph type, or any other content entity type with fields (products, groups…).
 1. Click on the _Edit_ button for the given field.
 1. Enable the _Field Tag_, and adjust settings as necessary.  ![Settings](../../images/settings.jpg)
 1. Give the permission _Use field tagging_ to the correct user roles.

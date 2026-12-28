@@ -2,7 +2,11 @@
 
 namespace Drupal\field_tag;
 
+use Drupal\Core\Cache\Cache;
+use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\Core\Config\StorageInterface;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
+use Drupal\Core\Entity\EntityLastInstalledSchemaRepositoryInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\FieldableEntityInterface;
@@ -21,6 +25,31 @@ use RuntimeException;
  * Service class supporting the use of field_tag module.
  */
 class FieldTagService {
+
+  /**
+   * The cache ID of the taggable entity type IDs.
+   */
+  const TAGGABLE_TYPES_CID = 'field_tag:taggable_entity_type_ids';
+
+  /**
+   * The active configuration storage.
+   */
+  protected StorageInterface $configStorage;
+
+  /**
+   * The cache backend for the taggable entity type IDs.
+   */
+  protected CacheBackendInterface $cache;
+
+  /**
+   * Drupal's record of the entity schema as it is installed in the database.
+   */
+  protected EntityLastInstalledSchemaRepositoryInterface $installedSchema;
+
+  /**
+   * Whether the item_key column is installed, once looked up.
+   */
+  protected ?bool $converted = NULL;
 
   /**
    * An service instance.
@@ -48,11 +77,40 @@ class FieldTagService {
    *   A service instance.
    * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entity_field_manager
    * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
+   * @param \Drupal\Core\Config\StorageInterface $config_storage
+   *   The active configuration storage.
+   * @param \Drupal\Core\Cache\CacheBackendInterface $cache
+   *   The cache backend for the taggable entity type IDs.
+   * @param \Drupal\Core\Entity\EntityLastInstalledSchemaRepositoryInterface $installed_schema
+   *   Drupal's record of the entity schema as it is installed in the database.
    */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager, EntityFieldManagerInterface $entity_field_manager, ModuleHandlerInterface $module_handler) {
+  public function __construct(EntityTypeManagerInterface $entity_type_manager, EntityFieldManagerInterface $entity_field_manager, ModuleHandlerInterface $module_handler, StorageInterface $config_storage, CacheBackendInterface $cache, EntityLastInstalledSchemaRepositoryInterface $installed_schema) {
     $this->entityTypeManager = $entity_type_manager;
     $this->entityFieldManager = $entity_field_manager;
     $this->moduleHandler = $module_handler;
+    $this->configStorage = $config_storage;
+    $this->cache = $cache;
+    $this->installedSchema = $installed_schema;
+  }
+
+  /**
+   * Whether drush updb has given the field_tag table its item keys.
+   *
+   * Until then the table is as 0.x left it, with no item_key column: tags are
+   * read by position, as 0.x read them, and saving leaves them alone.
+   *
+   * @return bool
+   *   TRUE once field_tag_update_9001() has installed item_key.
+   *
+   * @see field_tag_update_9001()
+   */
+  public function isConverted(): bool {
+    if ($this->converted === NULL) {
+      $definitions = $this->installedSchema->getLastInstalledFieldStorageDefinitions('field_tag');
+      $this->converted = isset($definitions['item_key']);
+    }
+
+    return $this->converted;
   }
 
   /**
@@ -155,14 +213,17 @@ class FieldTagService {
     $rows_by_parent = [];
     try {
       $storage = $this->entityTypeManager->getStorage('field_tag');
-      $ids = $storage->getQuery()
+      $query = $storage->getQuery()
         ->accessCheck(FALSE)
         ->condition('deleted', 0)
         ->condition('parent_entity', reset($parents)->getEntityTypeId())
         ->condition('parent_id', array_map('strval', array_keys($parents)), 'IN')
-        ->exists('item_key')
-        ->sort('id')
-        ->execute();
+        ->sort('id');
+      $converted = $this->isConverted();
+      if ($converted) {
+        $query->exists('item_key');
+      }
+      $ids = $query->execute();
       foreach ($ids ? $storage->loadMultiple($ids) : [] as $row) {
         $rows_by_parent[$row->get('parent_id')->value][$row->getFieldName()][] = $row;
       }
@@ -181,7 +242,7 @@ class FieldTagService {
           continue;
         }
         $list = $parent->get($field_name);
-        $by_delta = self::matchRowsToItems($list, $rows_by_parent[$id][$field_name] ?? []);
+        $by_delta = self::matchRowsToItems($list, $rows_by_parent[$id][$field_name] ?? [], !$converted);
         foreach ($list as $delta => $item) {
           if (isset($by_delta[$delta])) {
             $item->fieldTag = $by_delta[$delta];
@@ -200,11 +261,26 @@ class FieldTagService {
    * @param \Drupal\Core\Field\FieldItemListInterface $list
    * @param \Drupal\field_tag\Entity\FieldTagInterface[] $rows
    *   The rows of the list's field, in id order.
+   * @param bool $by_position
+   *   Match rows by their delta instead, as 0.x did. Only for a database that
+   *   drush updb hasn't converted yet; see ::isConverted().
    *
    * @return \Drupal\field_tag\Entity\FieldTagInterface[]
    *   Keyed by delta. Should several rows share a key, the newest wins.
    */
-  public static function matchRowsToItems(FieldItemListInterface $list, array $rows): array {
+  public static function matchRowsToItems(FieldItemListInterface $list, array $rows, bool $by_position = FALSE): array {
+    if ($by_position) {
+      $by_delta = [];
+      $count = $list->count();
+      foreach ($rows as $row) {
+        $delta = $row->getDelta();
+        if ($delta < $count && (!isset($by_delta[$delta]) || $by_delta[$delta]->id() < $row->id())) {
+          $by_delta[$delta] = $row;
+        }
+      }
+
+      return $by_delta;
+    }
     $by_hash = [];
     foreach ($rows as $row) {
       $item_key = $row->get('item_key')->value;
@@ -257,7 +333,7 @@ class FieldTagService {
       return [];
     }
 
-    return self::matchRowsToItems($parent->get($field_name), $this->getAllFieldTagsByParent($parent, $field_name));
+    return self::matchRowsToItems($parent->get($field_name), $this->getAllFieldTagsByParent($parent, $field_name), !$this->isConverted());
   }
 
   /**
@@ -424,29 +500,51 @@ class FieldTagService {
   }
 
   /**
-   * Get all entity type ids that can be tagged.
+   * Get the IDs of the entity types that have at least one tagged field.
    *
-   * @return array
+   * Any content entity type can host tags: it is taggable as soon as one of
+   * its fields has tagging turned on. The field configuration is read from
+   * config storage, not through the entity API, because this runs while
+   * entity types are being built (field_tag_entity_type_build()).
+   *
+   * @return string[]
+   *   Entity type IDs, sorted.
    *
    * @see field_tag_entity_type_build()
+   * @see field_tag_field_config_insert()
    */
   public function getTaggableEntityTypeIds(): array {
-    static $taggable_entity_type_ids;
-    if (!isset($taggable_entity_type_ids)) {
-      $taggable_entity_type_ids = [
-        'node' => 'node',
-        'block_content' => 'block_content',
-        'paragraphs' => 'paragraph',
-      ];
-      foreach (array_keys($taggable_entity_type_ids) as $module) {
-        if (!$this->moduleHandler->moduleExists($module)) {
-          unset($taggable_entity_type_ids[$module]);
-        }
-      }
-      $taggable_entity_type_ids = array_values($taggable_entity_type_ids);
+    $ids = &drupal_static(__METHOD__);
+    if (isset($ids)) {
+      return $ids;
     }
+    $cached = $this->cache->get(self::TAGGABLE_TYPES_CID);
+    if ($cached) {
+      $ids = $cached->data;
 
-    return $taggable_entity_type_ids;
+      return $ids;
+    }
+    $ids = [];
+    foreach ($this->configStorage->readMultiple($this->configStorage->listAll('field.field.')) as $field) {
+      if (!empty($field['third_party_settings']['field_tag']['enabled']) && !empty($field['entity_type'])) {
+        $ids[$field['entity_type']] = $field['entity_type'];
+      }
+    }
+    $ids = array_values($ids);
+    sort($ids);
+    $this->cache->set(self::TAGGABLE_TYPES_CID, $ids, Cache::PERMANENT, ['config:field_config_list']);
+
+    return $ids;
+  }
+
+  /**
+   * Forget the taggable entity types and tagged fields read in this request.
+   *
+   * Call after a field's tagging setting changes.
+   */
+  public static function resetTaggedFieldCaches(): void {
+    drupal_static_reset(self::class . '::getTaggableEntityTypeIds');
+    drupal_static_reset(self::class . '::getTaggedFieldDefinitionsByEntity');
   }
 
   public function getTaggableFieldNamesByEntity(EntityInterface $entity): array {
@@ -527,7 +625,7 @@ class FieldTagService {
     }
 
     $cid = $entity->getEntityTypeId() . '.' . $entity->bundle();
-    static $index;
+    $index = &drupal_static(__METHOD__, []);
     if (isset($index[$cid])) {
       return $index[$cid];
     }

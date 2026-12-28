@@ -5,7 +5,7 @@ tags: ''
 
 # Relationships
 
-A field tag entity belongs to one item of one field on one **host entity**, the entity that holds the field. The host can be a node, a custom block (`block_content`) or a paragraph; fields on other entity types can't be tagged.
+A field tag entity belongs to one item of one field on one **host entity**, the entity that holds the field. The host is usually a node, a custom block (`block_content`) or a paragraph, but any content entity type can be one: an entity type can hold tags as soon as one of its fields has tagging turned on.
 
 The row names the host (in the `parent_entity` and `parent_id` columns; the names predate this wording and have nothing to do with the Paragraphs module's parent), the field (`field_name`), and the item, by `item_key` and `occurrence`. Each item has at most one row. See [How Tags Are Stored](@how_tags_are_stored).
 

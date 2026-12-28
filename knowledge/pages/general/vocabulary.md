@@ -16,7 +16,7 @@ The words these docs use, simplest first.
 | **Item** | One value of a field. A field that allows three images has up to three items. |
 | **Position** | An item's place in its field, counting from `0`. Drupal calls this the item's **delta**, and code and the `delta` column use that name. It changes whenever items are reordered, added or removed. |
 | **Target** | What an item points to, when it points to something: the file of an image item, the paragraph of a paragraph item, the node of an entity reference item. Text, string and link items have no target. |
-| **Host entity** | The entity that holds the field: a node, a custom block or a paragraph. Fields on other entity types can't be tagged. |
+| **Host entity** | The entity that holds the field: usually a node, a custom block or a paragraph, but any content entity with fields can be one. |
 | **Tagged field** | A field with _Field Tag_ turned on in its settings, so each item gets a tag input. |
 
 ## Storage

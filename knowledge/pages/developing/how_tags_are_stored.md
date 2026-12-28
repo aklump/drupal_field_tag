@@ -11,7 +11,7 @@ Each tagged item has at most one `field_tag` row. The row records the item it be
 
 | Column | Meaning |
 |---|---|
-| `parent_entity`, `parent_id` | The host entity: the node, custom block or paragraph that holds the field. The columns say "parent" for historical reasons; this is not the Paragraphs module's parent. |
+| `parent_entity`, `parent_id` | The host entity: the node, paragraph or other entity that holds the field. The columns say "parent" for historical reasons; this is not the Paragraphs module's parent. |
 | `field_name` | The tagged field. |
 | `item_key` | The item: its target ID for entity reference, paragraph, image and file items; `#` and the item's position (`#0`, `#1`…) for items with no target (text, string, link). |
 | `occurrence` | `0`, or `1`, `2`… when the same target appears more than once in the field. |

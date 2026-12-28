@@ -9,7 +9,7 @@ services:
 
   field_tag:
     class: Drupal\field_tag\FieldTagService
-    arguments: [ '@entity_type.manager', '@entity_field.manager', '@module_handler' ]
+    arguments: [ '@entity_type.manager', '@entity_field.manager', '@module_handler', '@config.storage', '@cache.default', '@entity.last_installed_schema.repository' ]
     shared: false
 
 
