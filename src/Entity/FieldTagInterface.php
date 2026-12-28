@@ -14,10 +14,12 @@ use Drupal\Core\Entity\EntityInterface;
 interface FieldTagInterface extends ContentEntityInterface, EntityChangedInterface {
 
   /**
-   * Gets the parent entity of the field tag.
+   * Gets the host entity: the entity that holds the tagged field.
+   *
+   * The name predates the term; this is not the Paragraphs module's parent.
    *
    * @return \Drupal\Core\Entity\EntityInterface||null
-   *   The parent entity.
+   *   The host entity.
    */
   public function getParentEntity(): ?EntityInterface;
 

@@ -32,8 +32,8 @@
 
       </div>
       <div class="header__tags me-3">  </div>
-      <div class="header__page-numbers flex-shrink-1">9
-        / 14</div>
+      <div class="header__page-numbers flex-shrink-1">12
+        / 18</div>
     </div>
   </div>
 </header>
@@ -42,7 +42,7 @@
   <div class="row mb-5 pt-5">
     <article class="col">
       <h1 class="mb-4 text-primary">Block Field Item Access by Tags</h1>
-      <p>This examples uses tags <code>survey</code> and <code>no survey</code> to hide and show field items on a block based on the presence of an active survey.</p>
+      <p>This example uses the tags <code>survey</code> and <code>no survey</code> to hide and show field items on a block based on the presence of an active survey.</p>
 <pre><code class="php">/**
  * Implements hook_block_view_alter().
  */
@@ -101,19 +101,20 @@ class FieldTagPreRender implements TrustedCallbackInterface {
   private function processSurveyNoSurveyTags(EntityInterface $entity, string $field_name, array &amp;$base) {
     /** @var \Drupal\field_tag\FieldTagService $service */
     $service = \Drupal::service('field_tag');
-    $service-&gt;attachTags($entity);
 
-    $tagged_survey = $service-&gt;getItemsTaggedBy('survey', $field_name);
-    $tagged_no_survey = $service-&gt;getItemsTaggedBy('no survey', $field_name);
+    // The loaded entity already carries its tags. The arrays are keyed by
+    // each item's position (delta), which is also its key in the render array.
+    $tagged_survey = $service-&gt;getItemsTaggedBy('survey', $field_name, $entity);
+    $tagged_no_survey = $service-&gt;getItemsTaggedBy('no survey', $field_name, $entity);
     if (empty($tagged_survey) &amp;&amp; empty($tagged_no_survey)) {
       return;
     }
     $survey_found = (bool) FooBar::surveyResponses()-&gt;getCurrentSurvey();
-    foreach ($tagged_survey as $item) {
-      $base[$field_name][$item-&gt;fieldTag-&gt;getDelta()]['#access'] = $survey_found;
+    foreach (array_keys($tagged_survey) as $delta) {
+      $base[$field_name][$delta]['#access'] = $survey_found;
     }
-    foreach ($tagged_no_survey as $item) {
-      $base[$field_name][$item-&gt;fieldTag-&gt;getDelta()]['#access'] = !$survey_found;
+    foreach (array_keys($tagged_no_survey) as $delta) {
+      $base[$field_name][$delta]['#access'] = !$survey_found;
     }
   }
 
@@ -128,7 +129,7 @@ class FieldTagPreRender implements TrustedCallbackInterface {
               Version:
         <strong>0.7.8</strong>
         &bull;
-                    Last Update: <strong>8/14/2026</strong>
+                    Last Update: <strong>12/28/2026</strong>
           </div>
   </footer>
 
@@ -137,7 +138,7 @@ class FieldTagPreRender implements TrustedCallbackInterface {
   fixed-bottom">
   <div class="btn-group flex-fill">
               <a href="in_code.html" class="btn nav__prev-chapter btn-secondary"><i class="bi
-      bi-caret-left-fill"></i> Working Programatically with Field Tags.</a>
+      bi-caret-left-fill"></i> Working Programmatically with Field Tags</a>
   
     
               <a href="in_code.html" class="btn nav__prev-page js-nav__prev-page
@@ -151,12 +152,12 @@ class FieldTagPreRender implements TrustedCallbackInterface {
        aria-controls="table-of-contents"><i class="bi
            bi-list-ol"></i></a>
     
-              <a href="code_examples.html" class="btn nav__next-page js-nav__next-page
-    btn-primary"><i class="bi bi-file-earmark"></i> Code Examples <i class="bi
+              <a href="tag_help.html" class="btn nav__next-page js-nav__next-page
+    btn-primary"><i class="bi bi-file-earmark"></i> Documenting Your Tags for Editors <i class="bi
        bi-caret-right-fill"></i></a>
   
     
-              <a href="../developing/developers.html" class="btn nav__next-chapter btn-secondary ">Developers <i
+              <a href="../developing/how_tags_are_stored.html" class="btn nav__next-chapter btn-secondary ">How Tags Are Stored <i
       class="bi
       bi-caret-right-fill"></i></a>
   
@@ -189,91 +190,119 @@ class FieldTagPreRender implements TrustedCallbackInterface {
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="relationships" value="2">
+                                    <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="../general/vocabulary.html">Vocabulary<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                    <li data-page="relationships" value="3">
       <a class="js-page-link" href="../general/relationships.html">Relationships<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="issues" value="3">
+                                    <li data-page="issues" value="4">
       <a class="js-page-link" href="../general/issues.html">Known Issues<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="changelog" value="4">
+                                    <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="../general/upgrading.html">Upgrading from 0.x<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                    <li data-page="changelog" value="6">
       <a class="js-page-link" href="../general/changelog.html">Changelog<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="validation" value="5">
+                                    <li data-page="paragraph_commands" value="7">
+      <a class="js-page-link" href="../general/paragraph_commands.html">Adding Paragraphs with Tags<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                                          <li data-page="validation" value="8">
       <a class="js-page-link" href="../validation/validation.html">Tag Validation Rules<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="retroactive" value="6">
+                                    <li data-page="retroactive" value="9">
       <a class="js-page-link" href="../validation/retroactive.html">Retroactive Validation<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="required_tags" value="7">
+                                    <li data-page="required_tags" value="10">
       <a class="js-page-link" href="../validation/required_tags.html">Required Tags<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="in_code" value="8">
-      <a class="js-page-link" href="in_code.html">Working Programatically with Field Tags.<span
+                                                          <li data-page="in_code" value="11">
+      <a class="js-page-link" href="in_code.html">Working Programmatically with Field Tags<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="block_field_item_access" value="9">
+                                    <li data-page="block_field_item_access" value="12">
       <a class="js-page-link" href="block_field_item_access.html">Block Field Item Access by Tags<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="code_examples" value="10">
+                                    <li data-page="tag_help" value="13">
+      <a class="js-page-link" href="tag_help.html">Documenting Your Tags for Editors<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                    <li data-page="code_examples" value="14">
       <a class="js-page-link" href="code_examples.html">Code Examples<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="developers" value="11">
-      <a class="js-page-link" href="../developing/developers.html">Developers<span
+                                                          <li data-page="how_tags_are_stored" value="15">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="testing" value="12">
+                                    <li data-page="testing" value="16">
       <a class="js-page-link" href="../developing/testing.html">Testing<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="events" value="13">
+                                    <li data-page="events" value="17">
       <a class="js-page-link" href="../developing/events.html">Tag-Related Events<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="drupal_migrations" value="14">
+                                    <li data-page="drupal_migrations" value="18">
       <a class="js-page-link" href="../developing/drupal_migrations.html">Drupal Migrations<span
               class="js-search-score
               badge
@@ -290,64 +319,80 @@ class FieldTagPreRender implements TrustedCallbackInterface {
       <a class="js-page-link" href="../general/readme.html">Field Tags Module</a>
     </li>
   
-                                <li data-page="relationships" value="2">
+                                <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="../general/vocabulary.html">Vocabulary</a>
+    </li>
+  
+                                <li data-page="relationships" value="3">
       <a class="js-page-link" href="../general/relationships.html">Relationships</a>
     </li>
   
-                                <li data-page="issues" value="3">
+                                <li data-page="issues" value="4">
       <a class="js-page-link" href="../general/issues.html">Known Issues</a>
     </li>
   
-                                <li data-page="changelog" value="4">
+                                <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="../general/upgrading.html">Upgrading from 0.x</a>
+    </li>
+  
+                                <li data-page="changelog" value="6">
       <a class="js-page-link" href="../general/changelog.html">Changelog</a>
+    </li>
+  
+                                <li data-page="paragraph_commands" value="7">
+      <a class="js-page-link" href="../general/paragraph_commands.html">Adding Paragraphs with Tags</a>
     </li>
   
                   </ol>
               <h2 class="h4 mt-4">Validation</h2>
         <ol>
-                                <li data-page="validation" value="5">
+                                <li data-page="validation" value="8">
       <a class="js-page-link" href="../validation/validation.html">Tag Validation Rules</a>
     </li>
   
-                                <li data-page="retroactive" value="6">
+                                <li data-page="retroactive" value="9">
       <a class="js-page-link" href="../validation/retroactive.html">Retroactive Validation</a>
     </li>
   
-                                <li data-page="required_tags" value="7">
+                                <li data-page="required_tags" value="10">
       <a class="js-page-link" href="../validation/required_tags.html">Required Tags</a>
     </li>
   
                   </ol>
               <h2 class="h4 mt-4">Code</h2>
         <ol>
-                                <li data-page="in_code" value="8">
-      <a class="js-page-link" href="in_code.html">Working Programatically with Field Tags.</a>
+                                <li data-page="in_code" value="11">
+      <a class="js-page-link" href="in_code.html">Working Programmatically with Field Tags</a>
     </li>
   
-                                <li data-page="block_field_item_access" value="9">
+                                <li data-page="block_field_item_access" value="12">
       <a class="js-page-link" href="block_field_item_access.html">Block Field Item Access by Tags</a>
     </li>
   
-                                <li data-page="code_examples" value="10">
+                                <li data-page="tag_help" value="13">
+      <a class="js-page-link" href="tag_help.html">Documenting Your Tags for Editors</a>
+    </li>
+  
+                                <li data-page="code_examples" value="14">
       <a class="js-page-link" href="code_examples.html">Code Examples</a>
     </li>
   
                   </ol>
               <h2 class="h4 mt-4">Developing</h2>
         <ol>
-                                <li data-page="developers" value="11">
-      <a class="js-page-link" href="../developing/developers.html">Developers</a>
+                                <li data-page="how_tags_are_stored" value="15">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
     </li>
   
-                                <li data-page="testing" value="12">
+                                <li data-page="testing" value="16">
       <a class="js-page-link" href="../developing/testing.html">Testing</a>
     </li>
   
-                                <li data-page="events" value="13">
+                                <li data-page="events" value="17">
       <a class="js-page-link" href="../developing/events.html">Tag-Related Events</a>
     </li>
   
-                                <li data-page="drupal_migrations" value="14">
+                                <li data-page="drupal_migrations" value="18">
       <a class="js-page-link" href="../developing/drupal_migrations.html">Drupal Migrations</a>
     </li>
   
@@ -373,11 +418,17 @@ class FieldTagPreRender implements TrustedCallbackInterface {
                                     <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../general/readme.html">Field Tags Module</a>
                                                 <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="../general/vocabulary.html">Vocabulary</a>
+                                                <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../general/relationships.html">Relationships</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../general/issues.html">Known Issues</a>
                                                 <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="../general/upgrading.html">Upgrading from 0.x</a>
+                                                <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../general/changelog.html">Changelog</a>
+                                                <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="../general/paragraph_commands.html">Adding Paragraphs with Tags</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[&quot;API&quot;]" href="../validation/validation.html">Tag Validation Rules</a>
                                                 <a class="list-group-item list-group-item-action"
@@ -385,13 +436,15 @@ class FieldTagPreRender implements TrustedCallbackInterface {
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../validation/required_tags.html">Required Tags</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="in_code.html">Working Programatically with Field Tags.</a>
+                 data-tags="[]" href="in_code.html">Working Programmatically with Field Tags</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="block_field_item_access.html">Block Field Item Access by Tags</a>
                                                 <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="tag_help.html">Documenting Your Tags for Editors</a>
+                                                <a class="list-group-item list-group-item-action"
                  data-tags="[&quot;API&quot;]" href="code_examples.html">Code Examples</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="../developing/developers.html">Developers</a>
+                 data-tags="[]" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../developing/testing.html">Testing</a>
                                                 <a class="list-group-item list-group-item-action"

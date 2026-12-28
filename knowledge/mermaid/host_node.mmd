@@ -1,0 +1,17 @@
+flowchart LR
+  N(["host entity<br/>node 42"]) --> F[field_main_copy<br/>paragraph field<br/>tagging on]
+  F --> I0[position 0]
+  F --> I1[position 1]
+  I0 --> PA([paragraph 101])
+  I1 --> PB([paragraph 102])
+  PA -. "key 101 · 0" .-> R0[["field_tag row<br/>node 42 · field_main_copy<br/>item_key 101<br/>occurrence 0<br/>tag: sidebar"]]
+  PB -. "key 102 · 0" .-> R1[["field_tag row<br/>node 42 · field_main_copy<br/>item_key 102<br/>occurrence 0<br/>tag: hidden"]]
+
+  classDef host fill:#d8f5c4,stroke:#9fd27e,color:#222
+  classDef item fill:#cfe8fb,stroke:#8fc3ea,color:#222
+  classDef target fill:#f8e9b4,stroke:#d9c27a,color:#222
+  classDef row fill:#f7dcf3,stroke:#d9a3cf,color:#222
+  class N host
+  class I0,I1 item
+  class PA,PB target
+  class R0,R1 row

@@ -1,0 +1,6 @@
+name: 'Field Tag test'
+type: module
+description: 'A validation rule for field_tag Kernel tests.'
+package: Testing
+core_version_requirement: ^9.5 || ^10 || ^11
+hidden: true

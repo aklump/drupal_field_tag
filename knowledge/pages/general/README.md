@@ -9,9 +9,9 @@ tags: ''
 
 ## Summary
 
-Provides a means to attach a tag-style input box to any entity field, which allows content managers to tag the field content. Developers may take advantage of this additional metadata when manipulating fields.
+Allows content managers to tag individual field values with labels, providing additional metadata that developers can use when displaying or manipulating content.
 
-The use case for which this was written is this. Allow the tagging of images on an multiple value image field to indicate which image is the `hero` image, which image is the `thumb` image, and untagged images are just that. It allows the content managers to indicate the role the image is playing for that given entity.
+For example, each image in a multi-value image field can be tagged as `hero`, `thumb`, or left untagged. Content managers identify the role each image plays on the page, and developers can use those tags to select and display specific images, such as the hero image.
 
 **Visit <https://aklump.github.io/field_tag> for full documentation.**
 
@@ -21,13 +21,20 @@ The use case for which this was written is this. Allow the tagging of images on 
 * Tags are not case-sensitive.
 * Tags may contain spaces.
 * Tags must be unique; duplicates will be removed.
+* A tag belongs to its item, not to the item's position: reordering, adding or removing items never moves a tag to another item.
+
+## Requirements
+
+* PHP 8.2 or newer.
+* Drupal 9.5, 10 or 11.
+* Upgrading from 0.x? Read _Upgrading_ in the [documentation](https://aklump.github.io/field_tag) before running `drush updb`.
 
 {{ composer.install|raw }}
 
 ## Configuration
 
 1. Enable this module.
-1. Visit the _Manage fields_ page for the entity you've picked.
+1. Visit the _Manage fields_ page of the entity type that holds the field: a content type, a custom block type, a paragraph type, or any other content entity type with fields (products, groups…).
 1. Click on the _Edit_ button for the given field.
 1. Enable the _Field Tag_, and adjust settings as necessary.  ![Settings](../../images/settings.jpg)
 1. Give the permission _Use field tagging_ to the correct user roles.
@@ -39,8 +46,11 @@ The field tags themselves exist as `FieldTag` entity instances. When a field whi
 
 ## Manage form display
 
-1. Node forms will include a list of field tags in the Advanced area, but only if one or more fields have field tags enabled.
-1. You may control this form element by going to _Manage form display_ for a given node type and changing the weight or disabling this element.
+Node forms with at least one tagged field get two sidebar panels: _Tags used_, the tags on this node, and _Tags help_, the tags your site documents with `hook_field_tag_tags_info()`. Move or turn either off under _Manage form display_ for each content type. See _Documenting Your Tags for Editors_ in the [documentation](https://aklump.github.io/field_tag).
+
+## Adding paragraphs with tags
+
+The included _Field Tag Automation - Create Paragraphs_ module (`field_tag_paragraphs`) turns tags such as `add text after` on a paragraph field into new paragraphs when the entity is saved. See _Adding Paragraphs with Tags_ in the [documentation](https://aklump.github.io/field_tag).
 
 ## Contributing
 

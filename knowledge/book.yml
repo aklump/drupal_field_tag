@@ -6,9 +6,12 @@ chapters:
     title: General
     pages:
       - readme
+      - vocabulary
       - relationships
       - issues
+      - upgrading
       - changelog
+      - paragraph_commands
   -
     id: validation
     title: Validation
@@ -22,11 +25,12 @@ chapters:
     pages:
       - in_code
       - block_field_item_access
+      - tag_help
   -
     id: developing
     title: Developing
     pages:
-      - developers
+      - how_tags_are_stored
       - testing
       - events
       - drupal_migrations

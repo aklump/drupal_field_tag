@@ -2,31 +2,14 @@
 
 ## Summary
 
-The module allows you use the field tag input to enter "tags" that create paragraphs when saving the entity.  In effect the tags act as commands, and get removed once executed; that is to say they do not persist as field tags normally do.  It requires the paragraphs module.
+Lets editors add paragraphs by typing a command in a paragraph's tag input. For example, on a tagged paragraph reference field, `add text after` adds an empty `text` paragraph after that item when the entity is saved. The command is then removed; it doesn't persist as a tag.
 
-For example if you have enabled field tags for `field_items`, which is a paragraphs reference field, you can--with this module--enter tags such as `add foo after` and `add foo before`, where `foo` is the machine name of a paragraph, and when the entity is saved, empty `foo` paragraph(s) will be automatically added.  You will automatically be returned to the edit for to fill out any values necessary for the new `foo` paragraphs.
-
-Taking inspiration from [Emmet](https://www.emmet.io/), syntax can also take any of these forms: `add foo*3 before` and `add foo+bar+baz before`.  If you know Emmet you should understand what those commands will do.
+Taking inspiration from [Emmet](https://www.emmet.io/), a command can add several: `add text*3 before`, `add text+image after`.
 
 ## Installation
 
-1. Download this module to _web/modules/custom/field_tag_paragraphs_.
-1. Add the following to the application's _composer.json_ above web root.
+It ships with field_tag. Enable `field_tag_paragraphs`; it needs the Paragraphs module. There is nothing to configure: commands work on every tagged paragraph reference field.
 
-    ```json
-    {
-      "repositories": [
-        {
-          "type": "path",
-          "url": "web/modules/custom/field_tag_paragraphs"
-        }
-      ]
-    }
-    ```
+## More
 
-1. Now run `composer require drupal/field-tag-paragraphs`
-1. Enable this module.
-
-## Configuration
-
-        $config['field_tag_paragraphs.settings']['foo'] = 'bar;
+See _Adding Paragraphs with Tags_ in the field_tag [documentation](https://aklump.github.io/field_tag), and _field_tag_paragraphs.api.php_ for custom names and settings.

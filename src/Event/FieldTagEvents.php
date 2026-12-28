@@ -8,18 +8,20 @@ namespace Drupal\field_tag\Event;
 final class FieldTagEvents {
 
   /**
-   * Occurs When a new field tag is added.
+   * Occurs when tags are added to an item.
+   *
+   * The event's field tag holds only the tags that were added.
    *
    * @var string
    */
   const TAG_ADDED = 'field_tag.tag_added';
 
   /**
-   * Occurs when a field tag is removed from an existing entity.
+   * Occurs when tags are removed from an item.
    *
-   * This event does NOT fire if the tagged item is deleted.  For example a
-   * tagged paragraph is removed from the parent field or the multi-value item
-   * is removed from a field.
+   * The event's field tag holds only the tags that were removed. It also fires
+   * when a tagged item is removed from its field, when an item's tags are
+   * cleared, and for each row when the host entity is deleted.
    *
    * @var string
    */

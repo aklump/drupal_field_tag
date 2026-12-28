@@ -36,16 +36,13 @@ class FieldTagContentEntity extends ContentEntity {
       /** @var \Drupal\Core\Entity\ContentEntityInterface $entity */
       $entity = $storage->load($id);
 
-      // We do not use the field tag service because we want the key
-      // 'field_tags' which is going to be better for the toArray.
-      $tags = $field_tag_service->getAllFieldTagsByParent($entity);
-      foreach ($tags as $tag) {
-        $field_name = $tag->getFieldName();
-        if ($this->entity->hasField($field_name)) {
-          $delta = $tag->getDelta();
-          if (($item = $entity->get($field_name)->get($delta))) {
-            $item->field_tag = (string) $tag;
-          }
+      // Put each item's stored tags in its values as "field_tag", so they
+      // appear in the source row (toArray() doesn't include fieldTag).
+      foreach ($field_tag_service->getTaggedFieldDefinitionsByEntity($entity) as $definition) {
+        $field_name = $definition->getName();
+        $list = $entity->get($field_name);
+        foreach ($field_tag_service->getFieldTagsByItem($entity, $field_name) as $delta => $tag) {
+          $list->get($delta)->field_tag = (string) $tag;
         }
       }
 

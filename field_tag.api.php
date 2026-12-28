@@ -7,16 +7,19 @@
 
 // There are two classes to consider when working with field tags.  The
 // low-level class \Drupal\field_tag\Tags is purely utilitarian and has no
-// dependencies and may be more intuitive in some cases; it has not concept of
-// parent entity.  The other class, which represents the FieldTag entity is
+// dependencies and may be more intuitive in some cases; it has no concept of
+// host entity.  The other class, which represents the FieldTag entity is
 // \Drupal\field_tag\Entity\FieldTag and should also be taken into account.
 
 /**
- * Create a field tag object attached to a parent entity.
+ * Create a field tag object attached to a host entity.
+ *
+ * The object is not saved. To save tags, set ->field_tag on the item instead
+ * (below); a save of the host entity keeps one row per item.
  */
 $instance = \Drupal\field_tag\Entity\FieldTag::createFromTags(
   \Drupal\field_tag\Tags::create('foo,bar'),
-  $parent_entity,
+  $host_entity,
   'field_foo',
 );
 
@@ -26,7 +29,7 @@ $instance = \Drupal\field_tag\Entity\FieldTag::createFromTags(
 $array_of_tags = ['foo', 'bar'];
 $instance = \Drupal\field_tag\Entity\FieldTag::createFromTags(
   \Drupal\field_tag\Tags::create(...$array_of_tags),
-  $parent_entity,
+  $host_entity,
   'field_foo',
 );
 TRUE === $instance->hasTag('foo');
@@ -34,129 +37,81 @@ TRUE === $instance->hasTag('foo');
 /**
  * Programmatically tagging fields.
  *
- * You must use ->field_tag if you want the entity save operation to persist the
- * values.  You cannot use ->fieldTag for adding tags to be saved in the
- * database.
+ * Set ->field_tag on the item, then save the host entity. The string replaces the
+ * item's tags; an empty string removes them. Items you don't give a field_tag
+ * keep their tags. Changing ->fieldTag saves nothing.
  */
-
 $entity->get('field_images')->get(0)->field_tag = 'foo, bar, baz';
+$entity->get('field_images')->get(1)->field_tag = '';
 $entity->save();
 
 /**
- * Programmatically manipulating field tags.
+ * Reading an item's tags.
  *
- * There are two approaches for working with tags already attached to an
- * entity. Each one has it's merits so review both and then decide which is
- * most
- * appropriate for your use case.
- *
- * The first approach shows loading a given tag entity directly.  This method
- * is nice because if the field is not already tagged--that is the field_tag
- * entity does not yet exist--you still receive a configured instance of a
- * field_tag entity in return (not yet saved, however).
- *
- * In both methods, once the field_tag entity is provided, you work with it the
- * same, using on it's own methods.
+ * A loaded entity already carries its tags: each item of a tagged field has
+ * ->fieldTag, a FieldTag entity, or NULL when the item has no tags.
  */
-$field_tag_entity = \Drupal\field_tag\Entity\FieldTag::loadByParentField($entity, 'field_images', 0);
-
-// Check if a tag exists based on the CSV split.
-$has_tag = $field_tag_entity->hasTag('hero');
-
-// Get the string value of the field_tag.  Both yield the same result.
-$value = $field_tag_entity->getValue();
-$value = (string) $field_tag_entity;
-
-// Get an array of tags split by CSV.
-$tags = $field_tag_entity->all();
-
-/**
- * Second approach, first attach all tags to parent, then manipulate.
- *
- * The alternative approach is to attach all field_tags to an entity and then
- * work with them in that context.  An example follows.
- */
-\Drupal::service('field_tag')->attachTags($entity);
-foreach ($entity->get('field_images') as $item) {
+foreach ($entity->get('field_images') as $delta => $item) {
   if ($field_tag_entity = $item->fieldTag) {
-    $has_tag = $field_tag_entity->hasTag();
-    $tags = $field_tag_entity->all();
+    // Check for one tag; not case-sensitive.
+    $has_tag = $field_tag_entity->hasTag('hero');
+
+    // The tags as a string; both yield the same result.
     $value = $field_tag_entity->getValue();
+    $value = (string) $field_tag_entity;
+
+    // The tags as an array.
+    $tags = $field_tag_entity->all();
   }
 }
 
 /**
- * Pluck out a single image tagged by 'hero'.
+ * The stored tags of one field, keyed by position (delta).
+ *
+ * Items without tags are absent from the array.
  */
-$hero_image_references = \Drupal::service('field_tag')
-  ->attachTags($node)
-  ->getItemsTaggedBy('hero', 'field_images');
-if ($hero_image_references && ($image_file = $hero_images[0]->get('entity')
-    ->getTarget()
-    ->getEntity())) {
+$by_delta = \Drupal::service('field_tag')
+  ->getFieldTagsByItem($entity, 'field_images');
+$hero_is_first = isset($by_delta[0]) && $by_delta[0]->hasTag('hero');
+
+/**
+ * Get the file URI of the first image tagged 'hero'.
+ *
+ * getItemsTaggedBy() returns the field items, keyed by position (delta).
+ */
+$hero_items = \Drupal::service('field_tag')
+  ->getItemsTaggedBy('hero', 'field_images', $node);
+$hero_item = reset($hero_items);
+if ($hero_item && ($image_file = $hero_item->entity)) {
   $uri = $image_file->getFileUri();
 }
 
 /**
- * Another version, more verbose.
+ * Check whether a paragraph is tagged on its host.
  *
- * Get the image entity and URI of the first image tagged with 'hero'.  It is
- * assumed that $entity has an image reference field: field_images, and field
- * tagging has been configured for that field, and at least one field has been
- * tagged with 'hero'.
+ * In this example, a node has a paragraph reference field, field_paragraphs,
+ * and tagging is set up on that field (on the node, not on the paragraph).
+ * Given the paragraph, check whether its host tagged it 'golden'.
  */
-$hero_image_entity = NULL;
-$hero_image_uri = NULL;
-foreach ($entity->get('field_images') as $image_item) {
-  if ($image_item->field_tag && $image_item->field_tag->hasTag('hero')) {
-    $hero_image_entity = $image_item->get('entity')->getTarget()->getValue();
-    $hero_image_uri = $hero_image_entity->get('uri')->value;
-    break;
-  }
-}
-
-
-/**
- * A complex Paragraphs example.
- *
- * In this example, a node has a paragraph reference as field_paragraphs, which
- * allows multiple items.  Tagging is set up on field_paragraphs.  (That is, on
- * the node, not the paragraph entity.)  When given the paragraph, we check to
- * see if it is tagged on the parent by a given tag and then do something to it.
- */
-$parent = $paragraph->getParentEntity();
-$parent_field = $paragraph->get('parent_field_name')->get(0)->value;
-$items = \Drupal::service('field_tag')
-  ->attachTags($parent)
-  ->getItemsTaggedBy('golden', $parent_field);
-foreach ($items as $item) {
-  if ($item->target_id == $paragraph->id()) {
-    // React to the fact that this paragraph is tagged by 'golden'.
+$is_golden = FALSE;
+foreach (\Drupal::service('field_tag')->getFieldTagsByParagraph($paragraph) as $field_tag) {
+  if ($field_tag->hasTag('golden')) {
+    $is_golden = TRUE;
   }
 }
 
 /**
- * Getting tags for a referenced paragraph.
+ * Use a tag on a paragraph as its HTML id.
  *
- * In this example we want to find the first tag that begins with '#' to use as
- * an id.  We're assuming that a tag such as "#foo" has been entered on the
- * parent's reference field.
+ * Find the first tag that begins with '#', such as "#downloads", entered on
+ * the host's reference field.
  */
-// First get an array of \Drupal\field_tag\Entity\FieldTag entities.
-$field_tag_entities = $this->service('field_tag')
-  ->getFieldTagsByParagraph($paragraph);
-
-// Then merge them into a single array of single tag strings.
 $tags = [];
-foreach ($field_tag_entities as $field_tag) {
+foreach (\Drupal::service('field_tag')->getFieldTagsByParagraph($paragraph) as $field_tag) {
   $tags = array_merge($tags, $field_tag->all());
 }
-
-// Now we want to get the first tag that begins with '#', so we can use that to
-// render an id attribute.
-$id = array_values(array_filter($tags, function ($tag) {
-  return strpos($tag, '#') === 0;
-}))[0];
+$anchors = array_values(array_filter($tags, fn(string $tag) => str_starts_with($tag, '#')));
+$id = $anchors ? substr($anchors[0], 1) : NULL;
 
 /**
  * Implements hook_field_tag_tags_info().

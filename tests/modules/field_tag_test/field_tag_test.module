@@ -1,0 +1,16 @@
+<?php
+
+use Drupal\field_tag\Rule\Rule;
+
+/**
+ * Implements hook_field_tag_validation_rules().
+ */
+function field_tag_test_field_tag_validation_rules(): array {
+  return [
+    (new Rule())
+      ->condition(Rule::TAG_VALUE, 'hero')
+      ->condition(Rule::ENTITY, 'node')
+      ->condition(Rule::HAS_FIELD, 'field_related')
+      ->require(Rule::TAG_MAX_PER_FIELD, 1),
+  ];
+}

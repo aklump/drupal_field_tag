@@ -32,8 +32,8 @@
 
       </div>
       <div class="header__tags me-3">  </div>
-      <div class="header__page-numbers flex-shrink-1">4
-        / 14</div>
+      <div class="header__page-numbers flex-shrink-1">6
+        / 18</div>
     </div>
   </div>
 </header>
@@ -47,7 +47,43 @@
 <h2>Todo</h2>
 <ul>
 <li>When field_tag_paragraph processes an item, redirect to the node edit form to immediately begin editing.</li>
-<li>Replace the need for attachTags with a hook like: hook_entity_storage_load() or hook_entity_field_values_init()</li>
+</ul>
+<h2>[1.0.0] - 2026-12-28</h2>
+<p>Read <em>Upgrading from 0.x</em> before running <code>drush updb</code>.</p>
+<h3>Added</h3>
+<ul>
+<li>Tags are attached on load: every item of a tagged field has <code>$item-&gt;fieldTag</code> without calling <code>attachTags()</code>.</li>
+<li><code>FieldTagService::getFieldTagsByItem()</code> and <code>FieldTagService::attachToEntities()</code>.</li>
+<li>A dry run of the data conversion: <code>drush php:eval 'print \Drupal::service("field_tag.converter")-&gt;dryRun();'</code>.</li>
+<li>Updates 9001–9003 convert existing rows, merge duplicates (the newest wins) and add a one-row-per-item unique key.</li>
+<li>Any content entity type can hold tags: an entity type is taggable once one of its fields has tagging turned on. Before, only nodes, custom blocks and paragraphs could, and tags on other types (commerce products, groups…) were read but never saved.</li>
+<li>Documentation: a Vocabulary page, Relationships diagrams, Adding Paragraphs with Tags, Documenting Your Tags for Editors, and a full list of validation rule criteria.</li>
+<li>Kernel tests for saving, loading, conversion, paragraphs, paragraph commands, deleting, validation and the migrate source.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>Tags are stored by item (its target ID, or its position for items with no target), not by delta. Reordering, adding or removing items no longer moves, duplicates or drops tags.</li>
+<li><code>$item-&gt;field_tag</code> only sets tags. It is not filled on load. An item saved without it keeps its tags; an empty string clears them.</li>
+<li>Each tag input on the edit form defaults to its own item's tags.</li>
+<li><code>field_tag_paragraphs</code>: several bundles in one command are inserted in the order written ("add a+b after" gives item, a, b).</li>
+<li><code>TAG_ADDED</code> and <code>TAG_REMOVED</code> fire only for tags that changed.</li>
+<li>Requires PHP 8.2 and Drupal ^9.5, ^10 or ^11.</li>
+</ul>
+<h3>Deprecated</h3>
+<ul>
+<li><code>FieldTag::loadByParentField()</code>. Use <code>FieldTagService::getFieldTagsByItem()</code>.</li>
+</ul>
+<h3>Removed</h3>
+<ul>
+<li><code>FieldStorageHandler</code>, <code>Dedupe</code> and <code>ExportTestData</code>.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Saving a node could drop a newly typed tag, create duplicate rows, or move tags onto other items.</li>
+<li>Deleting a tagged field's storage now flags its rows as deleted; before, it flagged none.</li>
+<li><code>field_tag_paragraphs</code>: a second command in the same save could act on the wrong item. A command naming a bundle that doesn't exist now adds nothing and keeps its tag.</li>
+<li>After reordering items, an edit form rebuilt by AJAX could show a tag input with another item's tags.</li>
+<li>Between deploying 1.0 and running <code>drush updb</code>, tags are read by position as in 0.x instead of failing with "'item_key' not found", and saving leaves them alone.</li>
 </ul>
 <h2>[0.7.5] - 2024-11-26</h2>
 <h3>Fixed</h3>
@@ -143,7 +179,7 @@
               Version:
         <strong>0.7.8</strong>
         &bull;
-                    Last Update: <strong>8/14/2026</strong>
+                    Last Update: <strong>12/28/2026</strong>
           </div>
   </footer>
 
@@ -155,7 +191,7 @@
       bi-caret-left-fill"></i> Field Tags Module</a>
   
     
-              <a href="issues.html" class="btn nav__prev-page js-nav__prev-page
+              <a href="upgrading.html" class="btn nav__prev-page js-nav__prev-page
     btn-primary"><i class="bi
       bi-caret-left-fill"></i></a>
   
@@ -166,8 +202,8 @@
        aria-controls="table-of-contents"><i class="bi
            bi-list-ol"></i></a>
     
-              <a href="../validation/validation.html" class="btn nav__next-page js-nav__next-page
-    btn-primary"><i class="bi bi-file-earmark"></i> Tag Validation Rules <i class="bi
+              <a href="paragraph_commands.html" class="btn nav__next-page js-nav__next-page
+    btn-primary"><i class="bi bi-file-earmark"></i> Adding Paragraphs with Tags <i class="bi
        bi-caret-right-fill"></i></a>
   
     
@@ -204,91 +240,119 @@
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="relationships" value="2">
+                                    <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="vocabulary.html">Vocabulary<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                    <li data-page="relationships" value="3">
       <a class="js-page-link" href="relationships.html">Relationships<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="issues" value="3">
+                                    <li data-page="issues" value="4">
       <a class="js-page-link" href="issues.html">Known Issues<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="changelog" value="4">
+                                    <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                    <li data-page="changelog" value="6">
       <a class="js-page-link" href="changelog.html">Changelog<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="validation" value="5">
+                                    <li data-page="paragraph_commands" value="7">
+      <a class="js-page-link" href="paragraph_commands.html">Adding Paragraphs with Tags<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                                          <li data-page="validation" value="8">
       <a class="js-page-link" href="../validation/validation.html">Tag Validation Rules<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="retroactive" value="6">
+                                    <li data-page="retroactive" value="9">
       <a class="js-page-link" href="../validation/retroactive.html">Retroactive Validation<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="required_tags" value="7">
+                                    <li data-page="required_tags" value="10">
       <a class="js-page-link" href="../validation/required_tags.html">Required Tags<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="in_code" value="8">
-      <a class="js-page-link" href="../code/in_code.html">Working Programatically with Field Tags.<span
+                                                          <li data-page="in_code" value="11">
+      <a class="js-page-link" href="../code/in_code.html">Working Programmatically with Field Tags<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="block_field_item_access" value="9">
+                                    <li data-page="block_field_item_access" value="12">
       <a class="js-page-link" href="../code/block_field_item_access.html">Block Field Item Access by Tags<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="code_examples" value="10">
+                                    <li data-page="tag_help" value="13">
+      <a class="js-page-link" href="../code/tag_help.html">Documenting Your Tags for Editors<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                    <li data-page="code_examples" value="14">
       <a class="js-page-link" href="../code/code_examples.html">Code Examples<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="developers" value="11">
-      <a class="js-page-link" href="../developing/developers.html">Developers<span
+                                                          <li data-page="how_tags_are_stored" value="15">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="testing" value="12">
+                                    <li data-page="testing" value="16">
       <a class="js-page-link" href="../developing/testing.html">Testing<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="events" value="13">
+                                    <li data-page="events" value="17">
       <a class="js-page-link" href="../developing/events.html">Tag-Related Events<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="drupal_migrations" value="14">
+                                    <li data-page="drupal_migrations" value="18">
       <a class="js-page-link" href="../developing/drupal_migrations.html">Drupal Migrations<span
               class="js-search-score
               badge
@@ -305,64 +369,80 @@
       <a class="js-page-link" href="readme.html">Field Tags Module</a>
     </li>
   
-                                <li data-page="relationships" value="2">
+                                <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="vocabulary.html">Vocabulary</a>
+    </li>
+  
+                                <li data-page="relationships" value="3">
       <a class="js-page-link" href="relationships.html">Relationships</a>
     </li>
   
-                                <li data-page="issues" value="3">
+                                <li data-page="issues" value="4">
       <a class="js-page-link" href="issues.html">Known Issues</a>
     </li>
   
-                                <li data-page="changelog" value="4">
+                                <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x</a>
+    </li>
+  
+                                <li data-page="changelog" value="6">
       <a class="js-page-link" href="changelog.html">Changelog</a>
+    </li>
+  
+                                <li data-page="paragraph_commands" value="7">
+      <a class="js-page-link" href="paragraph_commands.html">Adding Paragraphs with Tags</a>
     </li>
   
                   </ol>
               <h2 class="h4 mt-4">Validation</h2>
         <ol>
-                                <li data-page="validation" value="5">
+                                <li data-page="validation" value="8">
       <a class="js-page-link" href="../validation/validation.html">Tag Validation Rules</a>
     </li>
   
-                                <li data-page="retroactive" value="6">
+                                <li data-page="retroactive" value="9">
       <a class="js-page-link" href="../validation/retroactive.html">Retroactive Validation</a>
     </li>
   
-                                <li data-page="required_tags" value="7">
+                                <li data-page="required_tags" value="10">
       <a class="js-page-link" href="../validation/required_tags.html">Required Tags</a>
     </li>
   
                   </ol>
               <h2 class="h4 mt-4">Code</h2>
         <ol>
-                                <li data-page="in_code" value="8">
-      <a class="js-page-link" href="../code/in_code.html">Working Programatically with Field Tags.</a>
+                                <li data-page="in_code" value="11">
+      <a class="js-page-link" href="../code/in_code.html">Working Programmatically with Field Tags</a>
     </li>
   
-                                <li data-page="block_field_item_access" value="9">
+                                <li data-page="block_field_item_access" value="12">
       <a class="js-page-link" href="../code/block_field_item_access.html">Block Field Item Access by Tags</a>
     </li>
   
-                                <li data-page="code_examples" value="10">
+                                <li data-page="tag_help" value="13">
+      <a class="js-page-link" href="../code/tag_help.html">Documenting Your Tags for Editors</a>
+    </li>
+  
+                                <li data-page="code_examples" value="14">
       <a class="js-page-link" href="../code/code_examples.html">Code Examples</a>
     </li>
   
                   </ol>
               <h2 class="h4 mt-4">Developing</h2>
         <ol>
-                                <li data-page="developers" value="11">
-      <a class="js-page-link" href="../developing/developers.html">Developers</a>
+                                <li data-page="how_tags_are_stored" value="15">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
     </li>
   
-                                <li data-page="testing" value="12">
+                                <li data-page="testing" value="16">
       <a class="js-page-link" href="../developing/testing.html">Testing</a>
     </li>
   
-                                <li data-page="events" value="13">
+                                <li data-page="events" value="17">
       <a class="js-page-link" href="../developing/events.html">Tag-Related Events</a>
     </li>
   
-                                <li data-page="drupal_migrations" value="14">
+                                <li data-page="drupal_migrations" value="18">
       <a class="js-page-link" href="../developing/drupal_migrations.html">Drupal Migrations</a>
     </li>
   
@@ -388,11 +468,17 @@
                                     <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="readme.html">Field Tags Module</a>
                                                 <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="vocabulary.html">Vocabulary</a>
+                                                <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="relationships.html">Relationships</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="issues.html">Known Issues</a>
                                                 <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="upgrading.html">Upgrading from 0.x</a>
+                                                <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="changelog.html">Changelog</a>
+                                                <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="paragraph_commands.html">Adding Paragraphs with Tags</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[&quot;API&quot;]" href="../validation/validation.html">Tag Validation Rules</a>
                                                 <a class="list-group-item list-group-item-action"
@@ -400,13 +486,15 @@
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../validation/required_tags.html">Required Tags</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="../code/in_code.html">Working Programatically with Field Tags.</a>
+                 data-tags="[]" href="../code/in_code.html">Working Programmatically with Field Tags</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../code/block_field_item_access.html">Block Field Item Access by Tags</a>
                                                 <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="../code/tag_help.html">Documenting Your Tags for Editors</a>
+                                                <a class="list-group-item list-group-item-action"
                  data-tags="[&quot;API&quot;]" href="../code/code_examples.html">Code Examples</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="../developing/developers.html">Developers</a>
+                 data-tags="[]" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../developing/testing.html">Testing</a>
                                                 <a class="list-group-item list-group-item-action"

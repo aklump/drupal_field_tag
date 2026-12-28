@@ -5,15 +5,10 @@ tags: ''
 
 # Known Issues
 
-## Cannot Tag Some Empty Items
+## Empty Items Can't Be Tagged
 
-If you try to add a tag to a textfield that is empty, and save the entity, the tag will not save.
+If you type a tag on an empty item, such as an empty text field, and save, the tag is not saved. Drupal drops empty items when it saves, so there is no item to hold the tag.
 
-![title](../../images/issue1.png)
+![An empty text item with the tag "lorem" typed in](../../images/issue1.png)
 
-However, if you tag an item and then later remove the value making it empty, the tag remains.
-
-
-## Duplicated Entities Error
-
-In some cases field_tag entities for a single parent entity may have duplicated deltas; this will cause errors, such as tags not saving.  To fix ...
+Likewise, if you empty a tagged item on the edit form and save, the item is dropped and its tag goes with it.

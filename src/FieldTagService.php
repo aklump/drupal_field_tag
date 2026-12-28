@@ -2,16 +2,21 @@
 
 namespace Drupal\field_tag;
 
+use Drupal\Core\Cache\Cache;
+use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\Core\Config\StorageInterface;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
+use Drupal\Core\Entity\EntityLastInstalledSchemaRepositoryInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
+use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\TypedData\TypedDataInterface;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\FieldConfigInterface;
-use Drupal\field_tag\Entity\FieldTag;
+use Drupal\field_tag\Entity\FieldTagInterface;
 use Drupal\paragraphs\ParagraphInterface;
 use InvalidArgumentException;
 use RuntimeException;
@@ -20,6 +25,31 @@ use RuntimeException;
  * Service class supporting the use of field_tag module.
  */
 class FieldTagService {
+
+  /**
+   * The cache ID of the taggable entity type IDs.
+   */
+  const TAGGABLE_TYPES_CID = 'field_tag:taggable_entity_type_ids';
+
+  /**
+   * The active configuration storage.
+   */
+  protected StorageInterface $configStorage;
+
+  /**
+   * The cache backend for the taggable entity type IDs.
+   */
+  protected CacheBackendInterface $cache;
+
+  /**
+   * Drupal's record of the entity schema as it is installed in the database.
+   */
+  protected EntityLastInstalledSchemaRepositoryInterface $installedSchema;
+
+  /**
+   * Whether the item_key column is installed, once looked up.
+   */
+  protected ?bool $converted = NULL;
 
   /**
    * An service instance.
@@ -47,18 +77,47 @@ class FieldTagService {
    *   A service instance.
    * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entity_field_manager
    * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
+   * @param \Drupal\Core\Config\StorageInterface $config_storage
+   *   The active configuration storage.
+   * @param \Drupal\Core\Cache\CacheBackendInterface $cache
+   *   The cache backend for the taggable entity type IDs.
+   * @param \Drupal\Core\Entity\EntityLastInstalledSchemaRepositoryInterface $installed_schema
+   *   Drupal's record of the entity schema as it is installed in the database.
    */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager, EntityFieldManagerInterface $entity_field_manager, ModuleHandlerInterface $module_handler) {
+  public function __construct(EntityTypeManagerInterface $entity_type_manager, EntityFieldManagerInterface $entity_field_manager, ModuleHandlerInterface $module_handler, StorageInterface $config_storage, CacheBackendInterface $cache, EntityLastInstalledSchemaRepositoryInterface $installed_schema) {
     $this->entityTypeManager = $entity_type_manager;
     $this->entityFieldManager = $entity_field_manager;
     $this->moduleHandler = $module_handler;
+    $this->configStorage = $config_storage;
+    $this->cache = $cache;
+    $this->installedSchema = $installed_schema;
   }
 
   /**
-   * Return an array of FieldTag entities by parent entity from storage.
+   * Whether drush updb has given the field_tag table its item keys.
+   *
+   * Until then the table is as 0.x left it, with no item_key column: tags are
+   * read by position, as 0.x read them, and saving leaves them alone.
+   *
+   * @return bool
+   *   TRUE once field_tag_update_9001() has installed item_key.
+   *
+   * @see field_tag_update_9001()
+   */
+  public function isConverted(): bool {
+    if ($this->converted === NULL) {
+      $definitions = $this->installedSchema->getLastInstalledFieldStorageDefinitions('field_tag');
+      $this->converted = isset($definitions['item_key']);
+    }
+
+    return $this->converted;
+  }
+
+  /**
+   * Return an array of FieldTag entities by host entity from storage.
    *
    * @param \Drupal\Core\Entity\EntityInterface $parent
-   *   The parent entity.
+   *   The host entity: the entity that holds the tagged field.
    * @param string|null $field_name
    *   Optionally, pass a field name to limit tags to that field only.
    *
@@ -83,14 +142,14 @@ class FieldTagService {
       }
     }
     catch (\Exception $exception) {
-      watchdog_exception('field_tag', $exception);
+      $this->logException($exception);
     }
 
     return [];
   }
 
   /**
-   * Attach any existing field_tags to a parent entity.
+   * Attach any existing field_tags to a host entity.
    *
    * This function sets the value of $item->fieldTag as an entity instance.
    * Don't confuse with $item->field_tag, which holds the value during entity
@@ -101,11 +160,12 @@ class FieldTagService {
    * attached.  To force a reattachment you must apply
    * $entity->field_tag_attached = false before calling this method.
    *
-   * If you want to have tags attached automatically to entities on load then
-   * you should implement hook_entity_load and call this method as desired.
+   * Loaded entities already carry their tags (field_tag_entity_load()), so on
+   * those this only remembers $entity for ::getItemsTaggedBy(). It queries
+   * only for an entity built in memory.
    *
    * @param \Drupal\Core\Entity\EntityInterface $entity
-   *   The parent entity to attach to.
+   *   The host entity to attach to.
    *
    * @return $this
    *   Self for chaining.
@@ -117,22 +177,163 @@ class FieldTagService {
     // We have to set this because this method may be chained and followed by
     // ::getItemsTaggedBy.
     $this->entity = $entity;
-    if (isset($this->entity->field_tag_attached)) {
-      return $this;
+    // Loaded entities already carry their tags (field_tag_entity_load()); this
+    // only does work for an entity built in memory or explicitly reset.
+    if (empty($this->entity->field_tag_attached)) {
+      $this->attachToEntities([$this->entity]);
     }
-    $tags = $this->getAllFieldTagsByParent($this->entity);
-    foreach ($tags as $tag) {
-      $field_name = $tag->getFieldName();
-      if ($this->entity->hasField($field_name)) {
-        $delta = $tag->getDelta();
-        if (($item = $this->entity->get($field_name)->get($delta))) {
-          $item->fieldTag = $tag;
+
+    return $this;
+  }
+
+  /**
+   * Set $item->fieldTag on every tagged item of the given entities.
+   *
+   * One query covers all entities of one type. Items without a stored tag get
+   * no fieldTag. Marks each entity with field_tag_attached = TRUE.
+   *
+   * @param \Drupal\Core\Entity\EntityInterface[] $entities
+   *   Entities of one entity type.
+   *
+   * @see \field_tag_entity_load()
+   */
+  public function attachToEntities(array $entities): void {
+    $parents = [];
+    foreach ($entities as $entity) {
+      if ($entity instanceof FieldableEntityInterface && $this->getTaggedFieldDefinitionsByEntity($entity)) {
+        $entity->field_tag_attached = TRUE;
+        if (!$entity->isNew()) {
+          $parents[$entity->id()] = $entity;
         }
       }
     }
-    $this->entity->field_tag_attached = TRUE;
+    if (!$parents) {
+      return;
+    }
+    $rows_by_parent = [];
+    try {
+      $storage = $this->entityTypeManager->getStorage('field_tag');
+      $query = $storage->getQuery()
+        ->accessCheck(FALSE)
+        ->condition('deleted', 0)
+        ->condition('parent_entity', reset($parents)->getEntityTypeId())
+        ->condition('parent_id', array_map('strval', array_keys($parents)), 'IN')
+        ->sort('id');
+      $converted = $this->isConverted();
+      if ($converted) {
+        $query->exists('item_key');
+      }
+      $ids = $query->execute();
+      foreach ($ids ? $storage->loadMultiple($ids) : [] as $row) {
+        $rows_by_parent[$row->get('parent_id')->value][$row->getFieldName()][] = $row;
+      }
+    }
+    catch (\Exception $exception) {
+      $this->logException($exception);
 
-    return $this;
+      return;
+    }
+    foreach ($parents as $id => $parent) {
+      foreach ($this->getTaggedFieldDefinitionsByEntity($parent) as $definition) {
+        $field_name = $definition->getName();
+        // The definitions are cached per request; a field deleted since is
+        // gone from the entity.
+        if (!$parent->hasField($field_name)) {
+          continue;
+        }
+        $list = $parent->get($field_name);
+        $by_delta = self::matchRowsToItems($list, $rows_by_parent[$id][$field_name] ?? [], !$converted);
+        foreach ($list as $delta => $item) {
+          if (isset($by_delta[$delta])) {
+            $item->fieldTag = $by_delta[$delta];
+          }
+          elseif (isset($item->fieldTag)) {
+            unset($item->fieldTag);
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * Match stored rows to the items of a list by their keys.
+   *
+   * @param \Drupal\Core\Field\FieldItemListInterface $list
+   * @param \Drupal\field_tag\Entity\FieldTagInterface[] $rows
+   *   The rows of the list's field, in id order.
+   * @param bool $by_position
+   *   Match rows by their delta instead, as 0.x did. Only for a database that
+   *   drush updb hasn't converted yet; see ::isConverted().
+   *
+   * @return \Drupal\field_tag\Entity\FieldTagInterface[]
+   *   Keyed by delta. Should several rows share a key, the newest wins.
+   */
+  public static function matchRowsToItems(FieldItemListInterface $list, array $rows, bool $by_position = FALSE): array {
+    if ($by_position) {
+      $by_delta = [];
+      $count = $list->count();
+      foreach ($rows as $row) {
+        $delta = $row->getDelta();
+        if ($delta < $count && (!isset($by_delta[$delta]) || $by_delta[$delta]->id() < $row->id())) {
+          $by_delta[$delta] = $row;
+        }
+      }
+
+      return $by_delta;
+    }
+    $by_hash = [];
+    foreach ($rows as $row) {
+      $item_key = $row->get('item_key')->value;
+      if ($item_key === NULL || $item_key === '') {
+        continue;
+      }
+      $hash = ItemKey::hash($item_key, (int) $row->get('occurrence')->value);
+      if (!isset($by_hash[$hash]) || $by_hash[$hash]->id() < $row->id()) {
+        $by_hash[$hash] = $row;
+      }
+    }
+    $by_delta = [];
+    if ($by_hash) {
+      foreach (ItemKey::forList($list) as $delta => [$item_key, $occurrence]) {
+        if ($item_key !== NULL && isset($by_hash[ItemKey::hash($item_key, $occurrence)])) {
+          $by_delta[$delta] = $by_hash[ItemKey::hash($item_key, $occurrence)];
+        }
+      }
+    }
+
+    return $by_delta;
+  }
+
+  private function logException(\Throwable $exception): void {
+    \Drupal::logger('field_tag')->error('%type: @message in %function (line %line of %file).', [
+      '%type' => get_class($exception),
+      '@message' => $exception->getMessage(),
+      '%function' => __METHOD__,
+      '%line' => $exception->getLine(),
+      '%file' => $exception->getFile(),
+    ]);
+  }
+
+  /**
+   * Get the stored tags of a host entity's field, matched to its current items.
+   *
+   * @param \Drupal\Core\Entity\EntityInterface $parent
+   *   The host entity: the entity that holds the tagged field.
+   * @param string $field_name
+   *   A field on $parent.
+   *
+   * @return \Drupal\field_tag\Entity\FieldTagInterface[]
+   *   Keyed by the delta of the item each tag belongs to; untagged items are
+   *   absent.
+   *
+   * @see \Drupal\field_tag\ItemKey
+   */
+  public function getFieldTagsByItem(EntityInterface $parent, string $field_name): array {
+    if (!$parent instanceof FieldableEntityInterface || !$parent->hasField($field_name)) {
+      return [];
+    }
+
+    return self::matchRowsToItems($parent->get($field_name), $this->getAllFieldTagsByParent($parent, $field_name), !$this->isConverted());
   }
 
   /**
@@ -161,12 +362,14 @@ class FieldTagService {
   /**
    * Return the field item tagged by $tag if it exists.
    *
-   * You must call ::attachTags first to set the entity.
+   * Pass $entity, or call ::attachTags() first to set it.
    *
    * @param string $tag
    *   The tag to look for.
    * @param string $field_name
-   *   The field name on, the $entity passed to :attachTags().
+   *   The field name on $entity.
+   * @param \Drupal\Core\Entity\EntityInterface|null $entity
+   *   The host entity; defaults to the one passed to ::attachTags().
    *
    * @return \Drupal\Core\Field\FieldItemInterface[]
    *   The items in $field_name tagged by $tag or [].  The keys are going to
@@ -259,19 +462,19 @@ class FieldTagService {
   }
 
   /**
-   * Get the parent tags for a referenced paragraph.
+   * Get the tags a referenced paragraph has on its host entity's field.
    *
-   * Because field tags for paragraphs are stored in the referencing parent
-   * field and not in the paragraph entity, you may call this method with a
+   * Because field tags for paragraphs are stored on the host entity's
+   * referencing field and not on the paragraph entity, you may call this method with a
    * paragraph to get the field tags associated with it.
    *
    * @param \Drupal\paragraphs\ParagraphInterface $paragraph
    *   The paragraph entity, for which you want to get the tags that are
-   *   attached to the parent's referencing field.
+   *   attached to the host entity's referencing field.
    *
    * @return \Drupal\field_tag\Entity\FieldTag[]
-   *   An indexed array, with arbitrary keys. In the case that the parent
-   *   references the same paragraph more than once on the same field, you will
+   *   An indexed array, with arbitrary keys. In the case that the host
+   *   entity references the same paragraph more than once on the same field, you will
    *   receive more than one result in the return array from this; this should
    *   be an edge case, so in most cases you should use $field_tags[0].
    *
@@ -281,14 +484,15 @@ class FieldTagService {
   public function getFieldTagsByParagraph(ParagraphInterface $paragraph): array {
     $parent = $paragraph->getParentEntity();
     $parent_field = $paragraph->parent_field_name->value ?? NULL;
+    if (!$parent || !$parent_field || !$parent->hasField($parent_field)) {
+      return [];
+    }
     $target_id = $paragraph->id();
+    $by_delta = $this->getFieldTagsByItem($parent, $parent_field);
     $field_tags = [];
-    foreach ($parent->{$parent_field} as $delta => $item) {
-      if ($item->target_id == $target_id) {
-        $field_tag = FieldTag::loadByParentField($parent, $parent_field, $delta);
-        if ((string) $field_tag) {
-          $field_tags[] = $field_tag;
-        }
+    foreach ($parent->get($parent_field) as $delta => $item) {
+      if ($item->target_id == $target_id && isset($by_delta[$delta]) && (string) $by_delta[$delta]) {
+        $field_tags[] = $by_delta[$delta];
       }
     }
 
@@ -296,29 +500,51 @@ class FieldTagService {
   }
 
   /**
-   * Get all entity type ids that can be tagged.
+   * Get the IDs of the entity types that have at least one tagged field.
    *
-   * @return array
+   * Any content entity type can host tags: it is taggable as soon as one of
+   * its fields has tagging turned on. The field configuration is read from
+   * config storage, not through the entity API, because this runs while
+   * entity types are being built (field_tag_entity_type_build()).
+   *
+   * @return string[]
+   *   Entity type IDs, sorted.
    *
    * @see field_tag_entity_type_build()
+   * @see field_tag_field_config_insert()
    */
   public function getTaggableEntityTypeIds(): array {
-    static $taggable_entity_type_ids;
-    if (!isset($taggable_entity_type_ids)) {
-      $taggable_entity_type_ids = [
-        'node' => 'node',
-        'block_content' => 'block_content',
-        'paragraphs' => 'paragraph',
-      ];
-      foreach (array_keys($taggable_entity_type_ids) as $module) {
-        if (!$this->moduleHandler->moduleExists($module)) {
-          unset($taggable_entity_type_ids[$module]);
-        }
-      }
-      $taggable_entity_type_ids = array_values($taggable_entity_type_ids);
+    $ids = &drupal_static(__METHOD__);
+    if (isset($ids)) {
+      return $ids;
     }
+    $cached = $this->cache->get(self::TAGGABLE_TYPES_CID);
+    if ($cached) {
+      $ids = $cached->data;
 
-    return $taggable_entity_type_ids;
+      return $ids;
+    }
+    $ids = [];
+    foreach ($this->configStorage->readMultiple($this->configStorage->listAll('field.field.')) as $field) {
+      if (!empty($field['third_party_settings']['field_tag']['enabled']) && !empty($field['entity_type'])) {
+        $ids[$field['entity_type']] = $field['entity_type'];
+      }
+    }
+    $ids = array_values($ids);
+    sort($ids);
+    $this->cache->set(self::TAGGABLE_TYPES_CID, $ids, Cache::PERMANENT, ['config:field_config_list']);
+
+    return $ids;
+  }
+
+  /**
+   * Forget the taggable entity types and tagged fields read in this request.
+   *
+   * Call after a field's tagging setting changes.
+   */
+  public static function resetTaggedFieldCaches(): void {
+    drupal_static_reset(self::class . '::getTaggableEntityTypeIds');
+    drupal_static_reset(self::class . '::getTaggedFieldDefinitionsByEntity');
   }
 
   public function getTaggableFieldNamesByEntity(EntityInterface $entity): array {
@@ -399,7 +625,7 @@ class FieldTagService {
     }
 
     $cid = $entity->getEntityTypeId() . '.' . $entity->bundle();
-    static $index;
+    $index = &drupal_static(__METHOD__, []);
     if (isset($index[$cid])) {
       return $index[$cid];
     }

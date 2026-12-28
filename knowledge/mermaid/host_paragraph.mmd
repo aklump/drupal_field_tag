@@ -1,0 +1,18 @@
+flowchart LR
+  N([node 42]) --> F[field_main_copy<br/>paragraph field<br/>tagging off]
+  F --> PA(["host entity<br/>paragraph 101"])
+  PA --> G[field_image<br/>image field<br/>tagging on]
+  G --> I0[position 0]
+  I0 --> T0([file 12])
+  T0 -. "key 12 · 0" .-> R0[["field_tag row<br/>paragraph 101<br/>field_image<br/>item_key 12<br/>occurrence 0<br/>tag: hero"]]
+
+  classDef host fill:#d8f5c4,stroke:#9fd27e,color:#222
+  classDef plain fill:#eeeeee,stroke:#bbbbbb,color:#555
+  classDef item fill:#cfe8fb,stroke:#8fc3ea,color:#222
+  classDef target fill:#f8e9b4,stroke:#d9c27a,color:#222
+  classDef row fill:#f7dcf3,stroke:#d9a3cf,color:#222
+  class PA host
+  class N,F plain
+  class I0 item
+  class T0 target
+  class R0 row
