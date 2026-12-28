@@ -1,0 +1,13 @@
+flowchart LR
+  P(["host entity<br/>node 42"]) --> F[field_subtitles<br/>text field]
+  F --> I0["position 0<br/>'Morning'"]
+  F --> I1["position 1<br/>'Evening'"]
+  I0 -. "key #0" .-> R0[["field_tag row<br/>node 42 · field_subtitles<br/>item_key #0 · occurrence 0<br/>tag: lead"]]
+  I1 -. "key #1" .-> R1[["field_tag row<br/>node 42 · field_subtitles<br/>item_key #1 · occurrence 0<br/>tag: small"]]
+
+  classDef host fill:#d8f5c4,stroke:#9fd27e,color:#222
+  classDef item fill:#cfe8fb,stroke:#8fc3ea,color:#222
+  classDef row fill:#f7dcf3,stroke:#d9a3cf,color:#222
+  class P host
+  class I0,I1 item
+  class R0,R1 row

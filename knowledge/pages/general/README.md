@@ -9,9 +9,9 @@ tags: ''
 
 ## Summary
 
-Provides a means to attach a tag-style input box to any entity field, which allows content managers to tag the field content. Developers may take advantage of this additional metadata when manipulating fields.
+Allows content managers to tag individual field values with labels, providing additional metadata that developers can use when displaying or manipulating content.
 
-The use case for which this was written is this. Allow the tagging of images on an multiple value image field to indicate which image is the `hero` image, which image is the `thumb` image, and untagged images are just that. It allows the content managers to indicate the role the image is playing for that given entity.
+For example, each image in a multi-value image field can be tagged as `hero`, `thumb`, or left untagged. Content managers identify the role each image plays on the page, and developers can use those tags to select and display specific images, such as the hero image.
 
 **Visit <https://aklump.github.io/field_tag> for full documentation.**
 
@@ -34,7 +34,7 @@ The use case for which this was written is this. Allow the tagging of images on 
 ## Configuration
 
 1. Enable this module.
-1. Visit the _Manage fields_ page for the entity you've picked.
+1. Visit the _Manage fields_ page of a content type, custom block type or paragraph type. Fields on other entity types (users, taxonomy terms, media…) can't be tagged.
 1. Click on the _Edit_ button for the given field.
 1. Enable the _Field Tag_, and adjust settings as necessary.  ![Settings](../../images/settings.jpg)
 1. Give the permission _Use field tagging_ to the correct user roles.

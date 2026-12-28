@@ -6,10 +6,10 @@ chapters:
     title: General
     pages:
       - readme
-      - how_tags_are_stored
-      - upgrading
+      - vocabulary
       - relationships
       - issues
+      - upgrading
       - changelog
   -
     id: validation
@@ -28,7 +28,7 @@ chapters:
     id: developing
     title: Developing
     pages:
-      - developers
+      - how_tags_are_stored
       - testing
       - events
       - drupal_migrations

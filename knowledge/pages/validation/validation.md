@@ -5,7 +5,7 @@ tags: api
 
 # Tag Validation Rules
 
-It's possible to setup rules for how tags are used including, minimums, maximums, required, or invalid. Without defining these validation rules anything can be entered as a tag without constraint.
+It's possible to set up rules for how tags are used including, minimums, maximums, required, or invalid. Without defining these validation rules anything can be entered as a tag without constraint.
 
 To define rules you will implement `hook_field_tag_validation_rules`; see _field\_tag.api.php_ for more info and examples. Every rule change requires that you rebuild the Drupal caches.
 
@@ -17,7 +17,7 @@ Each rule consists of two parts: 1) the conditions to be met to apply the rule a
 
 ## When Are Rules Applied?
 
-When the entity is saved.
+When the entity is validated. An entity form validates on every submit, so editors see the error on the form. Code that saves an entity directly is not checked unless it calls `$entity->validate()` first.
 
 ## When Does a Rule Apply?
 

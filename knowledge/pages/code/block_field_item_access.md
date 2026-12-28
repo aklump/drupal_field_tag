@@ -5,7 +5,7 @@ tags: ''
 
 # Block Field Item Access by Tags
 
-This examples uses tags `survey` and `no survey` to hide and show field items on a block based on the presence of an active survey.
+This example uses the tags `survey` and `no survey` to hide and show field items on a block based on the presence of an active survey.
 
 ```php
 /**
@@ -68,19 +68,20 @@ class FieldTagPreRender implements TrustedCallbackInterface {
   private function processSurveyNoSurveyTags(EntityInterface $entity, string $field_name, array &$base) {
     /** @var \Drupal\field_tag\FieldTagService $service */
     $service = \Drupal::service('field_tag');
-    $service->attachTags($entity);
 
-    $tagged_survey = $service->getItemsTaggedBy('survey', $field_name);
-    $tagged_no_survey = $service->getItemsTaggedBy('no survey', $field_name);
+    // The loaded entity already carries its tags. The arrays are keyed by
+    // each item's position (delta), which is also its key in the render array.
+    $tagged_survey = $service->getItemsTaggedBy('survey', $field_name, $entity);
+    $tagged_no_survey = $service->getItemsTaggedBy('no survey', $field_name, $entity);
     if (empty($tagged_survey) && empty($tagged_no_survey)) {
       return;
     }
     $survey_found = (bool) FooBar::surveyResponses()->getCurrentSurvey();
-    foreach ($tagged_survey as $item) {
-      $base[$field_name][$item->fieldTag->getDelta()]['#access'] = $survey_found;
+    foreach (array_keys($tagged_survey) as $delta) {
+      $base[$field_name][$delta]['#access'] = $survey_found;
     }
-    foreach ($tagged_no_survey as $item) {
-      $base[$field_name][$item->fieldTag->getDelta()]['#access'] = !$survey_found;
+    foreach (array_keys($tagged_no_survey) as $delta) {
+      $base[$field_name][$delta]['#access'] = !$survey_found;
     }
   }
 

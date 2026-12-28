@@ -24,9 +24,9 @@ $rule = (new Rule())
 
 ## At Least One Tag on Any Entity
 
-Here is the scenario:  You have two fields attached to two entity types. For the node entity type it's used across multiple bundles, and you want this rule to cover all future bundles that have either of those fields; _this is pointed out to explain why the rule does not include `Rule::BUNDLE`_. However, you only want it to apply to the two current entity types, which is why you see `Rule::ENTITY`.
+Here is the scenario:  You have two fields attached to two entity types, nodes and custom blocks. For the node entity type it's used across multiple bundles, and you want this rule to cover all future bundles that have either of those fields; _this is pointed out to explain why the rule does not include `Rule::BUNDLE`_. However, you only want it to apply to the two current entity types, which is why you see `Rule::ENTITY`.
 
-The reason for this rule, is that you've decided to display only some of those files in the teaser and you've designated the `teaser` tag to indicate this. You want to ensure that every `node,user` entity has at least one file between those two fields tagged `teaser`. That way you can display at least one item per node.
+The reason for this rule, is that you've decided to display only some of those files in the teaser and you've designated the `teaser` tag to indicate this. You want to ensure that every node and custom block has at least one file between those two fields tagged `teaser`. That way you can display at least one item per entity.
 
 Here's how to write that rule:
 
@@ -34,7 +34,7 @@ Here's how to write that rule:
 use Drupal\field_tag\Rule;
 
 $rule = (new Rule())
-  ->condition(Rule::ENTITY, ['node', 'user'], 'in')
+  ->condition(Rule::ENTITY, ['node', 'block_content'], 'in')
   ->condition(Rule::HAS_FIELD, ['field_images', 'field_pdfs'], 'in')
   ->require(Rule::TAG_VALUE, 'teaser')
   ->require(Rule::TAGGED_FIELD, ['field_images', 'field_pdfs'], 'in')
@@ -43,4 +43,4 @@ $rule = (new Rule())
 
 Here's how to read it in plain English:
 
-> Any node or user entity that has `field_images` and/or `field_pdfs` must have either of those fields tagged at least once with `teaser`.
+> Any node or custom block that has `field_images` and/or `field_pdfs` must have either of those fields tagged at least once with `teaser`.

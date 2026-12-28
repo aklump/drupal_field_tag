@@ -21,13 +21,14 @@ Find items by tag:
 
 ```php
 $items = \Drupal::service('field_tag')
-  ->attachTags($node)
-  ->getItemsTaggedBy('hero', 'field_images');
+  ->getItemsTaggedBy('hero', 'field_images', $node);
 ```
 
-`attachTags()` is kept for compatibility and chaining; on a loaded entity it does nothing. `getItemsTaggedBy()` prefers an item's unsaved `field_tag` value over its stored `fieldTag`.
+The result is keyed by each item's position (its delta). `getItemsTaggedBy()` prefers an item's unsaved `field_tag` value over its stored `fieldTag`, so it also works on an entity you are about to save.
 
-The stored tags of one field, keyed by delta:
+`attachTags($node)` is kept for compatibility: on a loaded entity it queries nothing, and it remembers `$node` for a later `getItemsTaggedBy()` called without the third argument.
+
+The stored tags of one field, keyed by position:
 
 ```php
 $by_delta = \Drupal::service('field_tag')->getFieldTagsByItem($node, 'field_images');
@@ -41,7 +42,7 @@ $field_tags = \Drupal::service('field_tag')->getFieldTagsByParagraph($paragraph)
 
 ## Write tags
 
-Set `field_tag` on the item and save the parent. The value is a comma-separated string. An empty string removes the item's tags.
+Set `field_tag` on the item and save the host entity. The value is a comma-separated string. An empty string removes the item's tags.
 
 ```php
 $node->get('field_images')->get(0)->field_tag = 'hero, thumb';

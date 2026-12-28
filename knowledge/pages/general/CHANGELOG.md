@@ -12,7 +12,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ## Todo
 
 - When field_tag_paragraph processes an item, redirect to the node edit form to immediately begin editing.
-- Replace the need for attachTags with a hook like: hook_entity_storage_load() or hook_entity_field_values_init()
+
+## [Unreleased]
+
+Read _Upgrading from 0.x_ before running `drush updb`.
+
+### Added
+
+- Tags are attached on load: every item of a tagged field has `$item->fieldTag` without calling `attachTags()`.
+- `FieldTagService::getFieldTagsByItem()` and `FieldTagService::attachToEntities()`.
+- A dry run of the data conversion: `drush php:eval 'print \Drupal::service("field_tag.converter")->dryRun();'`.
+- Updates 9001–9003 convert existing rows, merge duplicates (the newest wins) and add a one-row-per-item unique key.
+- Kernel tests for saving, loading, conversion, paragraphs, paragraph commands, deleting, validation and the migrate source.
+
+### Changed
+
+- Tags are stored by item (its target ID, or its position for items with no target), not by delta. Reordering, adding or removing items no longer moves, duplicates or drops tags.
+- `$item->field_tag` only sets tags. It is not filled on load. An item saved without it keeps its tags; an empty string clears them.
+- Each tag input on the edit form defaults to its own item's tags.
+- `field_tag_paragraphs`: several bundles in one command are inserted in the order written ("add a+b after" gives item, a, b).
+- `TAG_ADDED` and `TAG_REMOVED` fire only for tags that changed.
+- Requires PHP 8.2 and Drupal ^9.5, ^10 or ^11.
+
+### Deprecated
+
+- `FieldTag::loadByParentField()`. Use `FieldTagService::getFieldTagsByItem()`.
+
+### Removed
+
+- `FieldStorageHandler`, `Dedupe` and `ExportTestData`.
+
+### Fixed
+
+- Saving a node could drop a newly typed tag, create duplicate rows, or move tags onto other items.
+- Deleting a tagged field's storage now flags its rows as deleted; before, it flagged none.
 
 ## [0.7.5] - 2024-11-26
 

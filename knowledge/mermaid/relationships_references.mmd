@@ -1,0 +1,20 @@
+flowchart LR
+  P(["host entity<br/>node 42"]) --> F[field_images<br/>image field]
+  F --> I0[position 0]
+  F --> I1[position 1]
+  F --> I2[position 2]
+  I0 --> T0([file 12])
+  I1 --> T1([file 7])
+  I2 --> T2([file 12])
+  T0 -. "key 12 · 0" .-> R0[["field_tag row<br/>node 42 · field_images<br/>item_key 12 · occurrence 0<br/>tag: hero"]]
+  T1 -. "key 7 · 0" .-> R1[["field_tag row<br/>node 42 · field_images<br/>item_key 7 · occurrence 0<br/>tag: thumb"]]
+  T2 -. "key 12 · 1" .-> R2[["field_tag row<br/>node 42 · field_images<br/>item_key 12 · occurrence 1<br/>tag: card"]]
+
+  classDef host fill:#d8f5c4,stroke:#9fd27e,color:#222
+  classDef item fill:#cfe8fb,stroke:#8fc3ea,color:#222
+  classDef target fill:#f8e9b4,stroke:#d9c27a,color:#222
+  classDef row fill:#f7dcf3,stroke:#d9a3cf,color:#222
+  class P host
+  class I0,I1,I2 item
+  class T0,T1,T2 target
+  class R0,R1,R2 row
