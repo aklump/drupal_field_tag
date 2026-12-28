@@ -32,8 +32,8 @@
 
       </div>
       <div class="header__tags me-3">  </div>
-      <div class="header__page-numbers flex-shrink-1">9
-        / 16</div>
+      <div class="header__page-numbers flex-shrink-1">10
+        / 18</div>
     </div>
   </div>
 </header>
@@ -45,7 +45,7 @@
       <h2>Exactly One Tag on a Specific Bundle Field</h2>
 <p>Here is the scenario:  You have a node bundle called <code>blog_entry</code>, it has <code>field_images</code>, which allows multiple images. You need to ensure that exactly one of those images is designated as the thumbnail. You've decided to use the <code>thumb</code> tag for this designation. Later your theme can cherry pick that image and render it appropriately</p>
 <p>Here's how to write that rule:</p>
-<pre><code class="php">use Drupal\field_tag\Rule;
+<pre><code class="php">use Drupal\field_tag\Rule\Rule;
 
 $rule = (new Rule())
   -&gt;condition(Rule::BUNDLE, 'blog_entry')
@@ -58,7 +58,7 @@ $rule = (new Rule())
 <p>Here is the scenario:  You have two fields attached to two entity types, nodes and custom blocks. For the node entity type it's used across multiple bundles, and you want this rule to cover all future bundles that have either of those fields; <em>this is pointed out to explain why the rule does not include <code>Rule::BUNDLE</code></em>. However, you only want it to apply to the two current entity types, which is why you see <code>Rule::ENTITY</code>.</p>
 <p>The reason for this rule, is that you've decided to display only some of those files in the teaser and you've designated the <code>teaser</code> tag to indicate this. You want to ensure that every node and custom block has at least one file between those two fields tagged <code>teaser</code>. That way you can display at least one item per entity.</p>
 <p>Here's how to write that rule:</p>
-<pre><code class="php">use Drupal\field_tag\Rule;
+<pre><code class="php">use Drupal\field_tag\Rule\Rule;
 
 $rule = (new Rule())
   -&gt;condition(Rule::ENTITY, ['node', 'block_content'], 'in')
@@ -175,70 +175,84 @@ $rule = (new Rule())
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="validation" value="7">
+                                    <li data-page="paragraph_commands" value="7">
+      <a class="js-page-link" href="../general/paragraph_commands.html">Adding Paragraphs with Tags<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                                          <li data-page="validation" value="8">
       <a class="js-page-link" href="validation.html">Tag Validation Rules<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="retroactive" value="8">
+                                    <li data-page="retroactive" value="9">
       <a class="js-page-link" href="retroactive.html">Retroactive Validation<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="required_tags" value="9">
+                                    <li data-page="required_tags" value="10">
       <a class="js-page-link" href="required_tags.html">Required Tags<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="in_code" value="10">
+                                                          <li data-page="in_code" value="11">
       <a class="js-page-link" href="../code/in_code.html">Working Programmatically with Field Tags<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="block_field_item_access" value="11">
+                                    <li data-page="block_field_item_access" value="12">
       <a class="js-page-link" href="../code/block_field_item_access.html">Block Field Item Access by Tags<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="code_examples" value="12">
+                                    <li data-page="tag_help" value="13">
+      <a class="js-page-link" href="../code/tag_help.html">Documenting Your Tags for Editors<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                    <li data-page="code_examples" value="14">
       <a class="js-page-link" href="../code/code_examples.html">Code Examples<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="how_tags_are_stored" value="13">
+                                                          <li data-page="how_tags_are_stored" value="15">
       <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="testing" value="14">
+                                    <li data-page="testing" value="16">
       <a class="js-page-link" href="../developing/testing.html">Testing<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="events" value="15">
+                                    <li data-page="events" value="17">
       <a class="js-page-link" href="../developing/events.html">Tag-Related Events<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="drupal_migrations" value="16">
+                                    <li data-page="drupal_migrations" value="18">
       <a class="js-page-link" href="../developing/drupal_migrations.html">Drupal Migrations<span
               class="js-search-score
               badge
@@ -275,52 +289,60 @@ $rule = (new Rule())
       <a class="js-page-link" href="../general/changelog.html">Changelog</a>
     </li>
   
+                                <li data-page="paragraph_commands" value="7">
+      <a class="js-page-link" href="../general/paragraph_commands.html">Adding Paragraphs with Tags</a>
+    </li>
+  
                   </ol>
               <h2 class="h4 mt-4">Validation</h2>
         <ol>
-                                <li data-page="validation" value="7">
+                                <li data-page="validation" value="8">
       <a class="js-page-link" href="validation.html">Tag Validation Rules</a>
     </li>
   
-                                <li data-page="retroactive" value="8">
+                                <li data-page="retroactive" value="9">
       <a class="js-page-link" href="retroactive.html">Retroactive Validation</a>
     </li>
   
-                                <li data-page="required_tags" value="9">
+                                <li data-page="required_tags" value="10">
       <a class="js-page-link" href="required_tags.html">Required Tags</a>
     </li>
   
                   </ol>
               <h2 class="h4 mt-4">Code</h2>
         <ol>
-                                <li data-page="in_code" value="10">
+                                <li data-page="in_code" value="11">
       <a class="js-page-link" href="../code/in_code.html">Working Programmatically with Field Tags</a>
     </li>
   
-                                <li data-page="block_field_item_access" value="11">
+                                <li data-page="block_field_item_access" value="12">
       <a class="js-page-link" href="../code/block_field_item_access.html">Block Field Item Access by Tags</a>
     </li>
   
-                                <li data-page="code_examples" value="12">
+                                <li data-page="tag_help" value="13">
+      <a class="js-page-link" href="../code/tag_help.html">Documenting Your Tags for Editors</a>
+    </li>
+  
+                                <li data-page="code_examples" value="14">
       <a class="js-page-link" href="../code/code_examples.html">Code Examples</a>
     </li>
   
                   </ol>
               <h2 class="h4 mt-4">Developing</h2>
         <ol>
-                                <li data-page="how_tags_are_stored" value="13">
+                                <li data-page="how_tags_are_stored" value="15">
       <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
     </li>
   
-                                <li data-page="testing" value="14">
+                                <li data-page="testing" value="16">
       <a class="js-page-link" href="../developing/testing.html">Testing</a>
     </li>
   
-                                <li data-page="events" value="15">
+                                <li data-page="events" value="17">
       <a class="js-page-link" href="../developing/events.html">Tag-Related Events</a>
     </li>
   
-                                <li data-page="drupal_migrations" value="16">
+                                <li data-page="drupal_migrations" value="18">
       <a class="js-page-link" href="../developing/drupal_migrations.html">Drupal Migrations</a>
     </li>
   
@@ -356,6 +378,8 @@ $rule = (new Rule())
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../general/changelog.html">Changelog</a>
                                                 <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="../general/paragraph_commands.html">Adding Paragraphs with Tags</a>
+                                                <a class="list-group-item list-group-item-action"
                  data-tags="[&quot;API&quot;]" href="validation.html">Tag Validation Rules</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="retroactive.html">Retroactive Validation</a>
@@ -365,6 +389,8 @@ $rule = (new Rule())
                  data-tags="[]" href="../code/in_code.html">Working Programmatically with Field Tags</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../code/block_field_item_access.html">Block Field Item Access by Tags</a>
+                                                <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="../code/tag_help.html">Documenting Your Tags for Editors</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[&quot;API&quot;]" href="../code/code_examples.html">Code Examples</a>
                                                 <a class="list-group-item list-group-item-action"

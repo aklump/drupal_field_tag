@@ -83,7 +83,7 @@ Because this is an unpublished, custom Drupal module, the way you install and de
 ## Configuration
 
 1. Enable this module.
-1. Visit the _Manage fields_ page of a content type, custom block type or paragraph type. Fields on other entity types (users, taxonomy terms, media…) can't be tagged.
+1. Visit the _Manage fields_ page of the entity type that holds the field: a content type, a custom block type, a paragraph type, or any other content entity type with fields (products, groups…).
 1. Click on the _Edit_ button for the given field.
 1. Enable the _Field Tag_, and adjust settings as necessary.  ![Settings](images/settings.jpg)
 1. Give the permission _Use field tagging_ to the correct user roles.
@@ -95,8 +95,11 @@ The field tags themselves exist as `FieldTag` entity instances. When a field whi
 
 ## Manage form display
 
-1. Node forms will include a list of field tags in the Advanced area, but only if one or more fields have field tags enabled.
-1. You may control this form element by going to _Manage form display_ for a given node type and changing the weight or disabling this element.
+Node forms with at least one tagged field get two sidebar panels: _Tags used_, the tags on this node, and _Tags help_, the tags your site documents with `hook_field_tag_tags_info()`. Move or turn either off under _Manage form display_ for each content type. See _Documenting Your Tags for Editors_ in the [documentation](https://aklump.github.io/field_tag).
+
+## Adding paragraphs with tags
+
+The included _Field Tag Automation - Create Paragraphs_ module (`field_tag_paragraphs`) turns tags such as `add text after` on a paragraph field into new paragraphs when the entity is saved. See _Adding Paragraphs with Tags_ in the [documentation](https://aklump.github.io/field_tag).
 
 ## Contributing
 
