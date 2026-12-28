@@ -56,10 +56,10 @@ class FieldTagService {
   }
 
   /**
-   * Return an array of FieldTag entities by parent entity from storage.
+   * Return an array of FieldTag entities by host entity from storage.
    *
    * @param \Drupal\Core\Entity\EntityInterface $parent
-   *   The parent entity.
+   *   The host entity: the entity that holds the tagged field.
    * @param string|null $field_name
    *   Optionally, pass a field name to limit tags to that field only.
    *
@@ -91,7 +91,7 @@ class FieldTagService {
   }
 
   /**
-   * Attach any existing field_tags to a parent entity.
+   * Attach any existing field_tags to a host entity.
    *
    * This function sets the value of $item->fieldTag as an entity instance.
    * Don't confuse with $item->field_tag, which holds the value during entity
@@ -102,11 +102,12 @@ class FieldTagService {
    * attached.  To force a reattachment you must apply
    * $entity->field_tag_attached = false before calling this method.
    *
-   * If you want to have tags attached automatically to entities on load then
-   * you should implement hook_entity_load and call this method as desired.
+   * Loaded entities already carry their tags (field_tag_entity_load()), so on
+   * those this only remembers $entity for ::getItemsTaggedBy(). It queries
+   * only for an entity built in memory.
    *
    * @param \Drupal\Core\Entity\EntityInterface $entity
-   *   The parent entity to attach to.
+   *   The host entity to attach to.
    *
    * @return $this
    *   Self for chaining.
@@ -238,10 +239,10 @@ class FieldTagService {
   }
 
   /**
-   * Get the stored tags of a parent field, matched to its current items.
+   * Get the stored tags of a host entity's field, matched to its current items.
    *
    * @param \Drupal\Core\Entity\EntityInterface $parent
-   *   The parent entity.
+   *   The host entity: the entity that holds the tagged field.
    * @param string $field_name
    *   A field on $parent.
    *
@@ -285,12 +286,14 @@ class FieldTagService {
   /**
    * Return the field item tagged by $tag if it exists.
    *
-   * You must call ::attachTags first to set the entity.
+   * Pass $entity, or call ::attachTags() first to set it.
    *
    * @param string $tag
    *   The tag to look for.
    * @param string $field_name
-   *   The field name on, the $entity passed to :attachTags().
+   *   The field name on $entity.
+   * @param \Drupal\Core\Entity\EntityInterface|null $entity
+   *   The host entity; defaults to the one passed to ::attachTags().
    *
    * @return \Drupal\Core\Field\FieldItemInterface[]
    *   The items in $field_name tagged by $tag or [].  The keys are going to
@@ -383,19 +386,19 @@ class FieldTagService {
   }
 
   /**
-   * Get the parent tags for a referenced paragraph.
+   * Get the tags a referenced paragraph has on its host entity's field.
    *
-   * Because field tags for paragraphs are stored in the referencing parent
-   * field and not in the paragraph entity, you may call this method with a
+   * Because field tags for paragraphs are stored on the host entity's
+   * referencing field and not on the paragraph entity, you may call this method with a
    * paragraph to get the field tags associated with it.
    *
    * @param \Drupal\paragraphs\ParagraphInterface $paragraph
    *   The paragraph entity, for which you want to get the tags that are
-   *   attached to the parent's referencing field.
+   *   attached to the host entity's referencing field.
    *
    * @return \Drupal\field_tag\Entity\FieldTag[]
-   *   An indexed array, with arbitrary keys. In the case that the parent
-   *   references the same paragraph more than once on the same field, you will
+   *   An indexed array, with arbitrary keys. In the case that the host
+   *   entity references the same paragraph more than once on the same field, you will
    *   receive more than one result in the return array from this; this should
    *   be an edge case, so in most cases you should use $field_tags[0].
    *

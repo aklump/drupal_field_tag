@@ -109,12 +109,14 @@ class ReconcileTest extends FieldTagKernelTestBase {
 
   public function testRemovingAMiddleItemDeletesOnlyItsTags(): void {
     $node = $this->createArticle(['alpha', 'beta', 'gamma']);
+    $this->events = [];
     $this->setRelated($this->reload($node), [[0, NULL], [2, NULL]]);
 
     $this->assertSame([
       $this->t(0) . '|0' => 'alpha',
       $this->t(2) . '|0' => 'gamma',
     ], $this->tagsByTarget($node, 'field_related'));
+    $this->assertSame([[FieldTagEvents::TAG_REMOVED, 'beta']], $this->events);
   }
 
   public function testInsertingAnItemAtTheFrontLeavesTheOthersAlone(): void {

@@ -75,7 +75,7 @@ class FieldTagParagraphs {
    * gives item, a, b; "add a+b before" gives a, b, item.
    *
    * @param \Drupal\Core\Entity\EntityInterface $entity
-   *   The parent entity to process.
+   *   The host entity to process.
    * @param \Drupal\field\FieldConfigInterface $field_config
    *   The field on $entity to look through for action tags.
    */

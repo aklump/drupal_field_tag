@@ -85,7 +85,7 @@ function field_tag_update_9002(&$sandbox) {
 }
 
 /**
- * Add the one-row-per-item unique key and the parent index.
+ * Add the one-row-per-item unique key and the host entity index.
  */
 function field_tag_update_9003() {
   $update_manager = Drupal::entityDefinitionUpdateManager();

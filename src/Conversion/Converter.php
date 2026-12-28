@@ -13,13 +13,13 @@ use Drupal\field_tag\Tags;
  * Converts position-keyed tag rows (field_tag < 1.0) to item keys.
  *
  * Each unconverted row (item_key IS NULL) is matched to the item that sits at
- * its delta in the parent as it is now — exactly what visitors see before the
+ * its delta in the host entity as it is now — exactly what visitors see before the
  * conversion — and given that item's key. Then:
  * - every kept value is normalized to the canonical "a,b" form;
  * - several rows for one item: the newest is kept, the others deleted (rows
  *   whose values differ only in spacing count as the same value);
  * - a row whose delta is past the end of the field, whose field is no longer
- *   tagged, or whose parent no longer exists: deleted.
+ *   tagged, or whose host entity no longer exists: deleted.
  * Every such case is listed in the report.
  *
  * Writes go straight to the table, so no tag events fire.
@@ -73,12 +73,12 @@ final class Converter {
   }
 
   /**
-   * Convert the rows of up to $parent_limit parents.
+   * Convert the rows of up to $parent_limit host entities.
    *
    * @param bool $dry_run
    *   TRUE to only report.
    * @param int|null $parent_limit
-   *   Parents to process in this call; NULL for all. Ignored for a dry run,
+   *   Host entities to process in this call; NULL for all. Ignored for a dry run,
    *   which always covers everything.
    */
   public function convert(bool $dry_run = FALSE, ?int $parent_limit = NULL, ?ConversionReport $report = NULL): ConversionReport {

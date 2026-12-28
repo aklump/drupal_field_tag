@@ -9,7 +9,8 @@ use Drupal\Core\Field\FieldItemListInterface;
 /**
  * Identifies the item a tag belongs to.
  *
- * A tag row is keyed by (item_key, occurrence) within its parent field:
+ * A tag row is keyed by (item_key, occurrence) within its field on the host
+ * entity:
  * - Items that reference an entity (entity_reference, entity_reference_revisions
  *   for paragraphs, image, file) are keyed by their target ID, so a tag stays
  *   with its item when items are reordered, inserted or removed.

@@ -42,7 +42,7 @@ final class Reconciler {
    * Reconcile the stored tags of one saved field.
    *
    * @param \Drupal\Core\Field\FieldItemListInterface $list
-   *   The field as it was saved; its parent entity must have an ID.
+   *   The field as it was saved; its host entity must have an ID.
    */
   public function reconcile(FieldItemListInterface $list): void {
     $parent = $list->getEntity();
@@ -122,7 +122,7 @@ final class Reconciler {
   }
 
   /**
-   * Load the live rows of a parent field, keyed by ItemKey::hash().
+   * Load the live rows of a host entity's field, keyed by ItemKey::hash().
    *
    * Should more than one row share a key, the newest is kept and the others
    * are deleted.

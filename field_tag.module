@@ -262,7 +262,7 @@ function field_tag_entity_update(EntityInterface $entity) {
 /**
  * Implements hook_entity_delete().
  *
- * For any parent entity being deleting, iterates over and deletes all field tag
+ * For any host entity being deleted, iterates over and deletes all field tag
  * entities.  Fires the removal event for the deleted field tags.
  */
 function field_tag_entity_delete(EntityInterface $entity) {

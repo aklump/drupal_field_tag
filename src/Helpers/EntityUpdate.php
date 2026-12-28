@@ -8,7 +8,7 @@ use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\field_tag\Storage\Reconciler;
 
 /**
- * Stores the tags of every tagged field after its parent entity is saved.
+ * Stores the tags of every tagged field after its host entity is saved.
  *
  * @see \field_tag_entity_insert()
  * @see \field_tag_entity_update()

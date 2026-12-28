@@ -6,7 +6,7 @@ use Drupal\Core\Entity\ContentEntityTypeInterface;
 use Drupal\Core\Entity\Sql\SqlContentEntityStorageSchema;
 
 /**
- * Adds the keys that make one row per tagged item, and a parent lookup index.
+ * Adds the keys that make one row per tagged item, and a host entity index.
  */
 class FieldTagStorageSchema extends SqlContentEntityStorageSchema {
 

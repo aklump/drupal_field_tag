@@ -55,17 +55,17 @@ class FieldTag extends ContentEntityBase implements FieldTagInterface, \JsonSeri
   use LoggerChannelTrait;
 
   /**
-   * Load the FieldTag of the item now at a position in a parent field.
+   * Load the FieldTag of the item now at a position in a host entity's field.
    *
    * The position is resolved to the item's key (see \Drupal\field_tag\ItemKey)
-   * on the parent as it is in memory, so the tag returned is the one that
+   * on the host entity as it is in memory, so the tag returned is the one that
    * belongs to that item, wherever it was when it was tagged.
    *
    * If the item has no stored tag, a new, unsaved instance is returned with
    * the item's context already applied.
    *
    * @param \Drupal\Core\Entity\EntityInterface $parent
-   *   This is the entity where the field exists to which the tag is attached.
+   *   The host entity: the entity that holds the tagged field.
    * @param string $field_name
    *   The name of the field the tag is attached to.
    * @param int $delta
@@ -260,9 +260,10 @@ class FieldTag extends ContentEntityBase implements FieldTagInterface, \JsonSeri
   }
 
   /**
-   * Create a new, unsaved entity for the item at a position in a parent field.
+   * Create a new, unsaved entity for the item at a position in a host
+   * entity's field.
    *
-   * The item's key is computed from the parent as it is in memory; when the
+   * The item's key is computed from the host entity as it is in memory; when the
    * position holds no keyable item, the position itself is used.
    *
    * @param \Drupal\field_tag\Tags $tags
