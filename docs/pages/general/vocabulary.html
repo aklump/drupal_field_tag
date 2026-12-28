@@ -7,7 +7,7 @@
       <link rel="stylesheet" href="../../dist/node_modules/bootstrap/dist/css/bootstrap.css?ver=0.7.8">
       <link rel="stylesheet" href="../../dist/dist/bootstrap_theme.css?ver=0.7.8">
       <link rel="stylesheet" href="../../dist/node_modules/bootstrap-icons/font/bootstrap-icons.min.css?ver=0.7.8">
-        <title>How Tags Are Stored | Field Tags Module</title>
+        <title>Vocabulary | Field Tags Module</title>
   </head>
 <body class="my-5">
 
@@ -41,41 +41,53 @@
 <main class="container-md flex-column">
   <div class="row mb-5 pt-5">
     <article class="col">
-      <h1 class="mb-4 text-primary">How Tags Are Stored</h1>
-      <p>Each tagged item has at most one <code>field_tag</code> row. The row records the item it belongs to by <strong>identity</strong>, never by position alone.</p>
+      <h1 class="mb-4 text-primary">Vocabulary</h1>
+      <p>The words these docs use, simplest first.</p>
+<h2>Content</h2>
 <table class="table">
 <thead>
-<tr><th>Column</th><th>Meaning</th></tr>
+<tr><th>Term</th><th>Meaning</th></tr>
 </thead>
 <tbody>
-<tr><td><code>parent_entity</code>, <code>parent_id</code></td><td>The entity that holds the field.</td></tr>
-<tr><td><code>field_name</code></td><td>The tagged field.</td></tr>
-<tr><td><code>item_key</code></td><td>The item: its target ID for entity reference, paragraph, image and file items; <code>#&lt;delta&gt;</code> for items with no target (text, string, link).</td></tr>
-<tr><td><code>occurrence</code></td><td><code>0</code>, or <code>1</code>, <code>2</code>… when the same target appears more than once in the field.</td></tr>
-<tr><td><code>delta</code></td><td>The item's last known position. Informational only; rewritten on every save.</td></tr>
-<tr><td><code>tag</code></td><td>The tags, comma-separated, e.g. <code>hero,thumb</code>.</td></tr>
-<tr><td><code>deleted</code></td><td><code>1</code> once the field's storage was deleted.</td></tr>
+<tr><td><strong>Tag</strong></td><td>One label, such as <code>hero</code>. Not case-sensitive; may contain spaces.</td></tr>
+<tr><td><strong>Tags value</strong></td><td>All of an item's tags as one comma-separated string, such as <code>hero, thumb</code>. This is what an editor types in the tag input.</td></tr>
+<tr><td><strong>Item</strong></td><td>One value of a field. A field that allows three images has up to three items.</td></tr>
+<tr><td><strong>Position</strong></td><td>An item's place in its field, counting from <code>0</code>. Drupal calls this the item's <strong>delta</strong>, and code and the <code>delta</code> column use that name. It changes whenever items are reordered, added or removed.</td></tr>
+<tr><td><strong>Target</strong></td><td>What an item points to, when it points to something: the file of an image item, the paragraph of a paragraph item, the node of an entity reference item. Text, string and link items have no target.</td></tr>
+<tr><td><strong>Host entity</strong></td><td>The entity that holds the field: a node, a custom block or a paragraph. Fields on other entity types can't be tagged.</td></tr>
+<tr><td><strong>Tagged field</strong></td><td>A field with <em>Field Tag</em> turned on in its settings, so each item gets a tag input.</td></tr>
 </tbody>
 </table>
-<p>A unique key on (<code>parent_entity</code>, <code>parent_id</code>, <code>field_name</code>, <code>item_key</code>, <code>occurrence</code>, <code>deleted</code>) makes a second row for the same item impossible.</p>
-<h2>Because tags follow identity</h2>
-<ul>
-<li>Reordering items, inserting an item above others, or removing an item never moves a tag onto another item.</li>
-<li>A paragraph keeps its tags wherever it is dragged.</li>
-<li>For fields without targets (<code>#&lt;delta&gt;</code> keys), tags are positional: reordering text items does move their tags. Such fields are rarely tagged.</li>
-</ul>
-<h2>What a save does</h2>
-<p>When a parent entity is saved, each tagged field is reconciled item by item:</p>
-<ol>
-<li>An item that <strong>states</strong> tags, i.e. its values include <code>field_tag</code> (a submitted form always does), gets exactly those tags. An empty string removes them.</li>
-<li>An item that doesn't mention <code>field_tag</code> keeps its stored tags untouched.</li>
-<li>A stored row whose item is no longer in the field is deleted.</li>
-</ol>
-<p><code>FieldTagEvents::TAG_ADDED</code> and <code>TAG_REMOVED</code> fire for what actually changed; a save that changes no tags fires nothing.</p>
-<h2>What a load does</h2>
-<p>Every loaded entity of a tagged bundle gets each item's stored tags as <code>$item-&gt;fieldTag</code> (a <code>FieldTag</code> entity), in one query per load. This happens after the entity cache is read, so tags are never stale in the cache. <code>$item-&gt;field_tag</code> (the string) is <strong>not</strong> filled on load: it only ever means "set these tags".</p>
-<h2>Revisions and translations</h2>
-<p>Tags are not revisioned or translated. Every revision and translation of an entity shows the item's <strong>current</strong> tags. Reverting to an older revision keeps tags on the same items, because the items are matched by target, and items that were removed since have no tags.</p>
+<h2>Storage</h2>
+<table class="table">
+<thead>
+<tr><th>Term</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Field tag</strong> (<code>field_tag</code> entity)</td><td>The stored tags of one item: one row in the <code>field_tag</code> table. Each item has at most one.</td></tr>
+<tr><td><strong>Item key</strong> (<code>item_key</code>)</td><td>How a row finds its item: the target's ID, or <code>#</code> and the position (<code>#0</code>, <code>#1</code>…) for items with no target.</td></tr>
+<tr><td><strong>Occurrence</strong> (<code>occurrence</code>)</td><td>Tells apart items with the same target in one field: <code>0</code> for the first, <code>1</code> for the second, and so on.</td></tr>
+<tr><td><strong><code>parent_entity</code>, <code>parent_id</code></strong></td><td>The columns that name the host entity. The names are older than the term "host entity".</td></tr>
+<tr><td><strong>Deleted</strong> (<code>deleted</code>)</td><td><code>1</code> on rows whose field's storage was deleted. They stay in the table but are never loaded.</td></tr>
+<tr><td><strong>Conversion</strong></td><td>What <code>drush updb</code> does when upgrading from 0.x: gives each old row its item key and merges duplicates. Preview it with the <strong>dry run</strong> (see <a href="upgrading.html">Upgrading</a>).</td></tr>
+</tbody>
+</table>
+<h2>Code</h2>
+<table class="table">
+<thead>
+<tr><th>Term</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><strong><code>$item-&gt;fieldTag</code></strong></td><td>The item's stored field tag, filled when the host entity loads. Read-only.</td></tr>
+<tr><td><strong><code>$item-&gt;field_tag</code></strong></td><td>The tags value to save. Never filled on load.</td></tr>
+<tr><td><strong>States tags</strong></td><td>An item states tags when its values include <code>field_tag</code>, as a submitted form always does. On save, an item that states tags gets exactly those (an empty string removes them); an item that doesn't keeps the tags it has.</td></tr>
+<tr><td><strong>Rule</strong></td><td>A validation rule for tags, from <code>hook_field_tag_validation_rules()</code>. See <a href="../validation/validation.html">Tag Validation Rules</a>.</td></tr>
+<tr><td><strong><code>TAG_ADDED</code>, <code>TAG_REMOVED</code></strong></td><td>The events fired when an item's tags change. See <a href="../developing/events.html">Tag-Related Events</a>.</td></tr>
+<tr><td><strong>Paragraph command</strong></td><td>A tag such as <code>add foo after</code> or <code>add foo+bar before</code> on a paragraph field, read by the <em>field_tag_paragraphs</em> module on save. It adds new, empty paragraphs of those types next to the item, then the command's tag is removed.</td></tr>
+</tbody>
+</table>
+<h2>Not to be confused with</h2>
+<p><strong>The Paragraphs module's parent.</strong> Paragraphs calls the entity a paragraph belongs to its <em>parent</em> (<code>getParentEntity()</code>, <code>parent_id</code>, <code>parent_type</code> on the paragraph). These docs say <strong>host entity</strong> instead, for the entity that holds a tagged field. When a node's paragraph field is tagged, the node is both the paragraphs' parent and the host. When a field on a paragraph is tagged, the paragraph itself is the host. See <a href="relationships.html">Relationships</a>.</p>
     </article>
   </div>
 </main>
@@ -85,7 +97,7 @@
               Version:
         <strong>0.7.8</strong>
         &bull;
-                    Last Update: <strong>12/6/2026</strong>
+                    Last Update: <strong>12/28/2026</strong>
           </div>
   </footer>
 
@@ -108,8 +120,8 @@
        aria-controls="table-of-contents"><i class="bi
            bi-list-ol"></i></a>
     
-              <a href="upgrading.html" class="btn nav__next-page js-nav__next-page
-    btn-primary"><i class="bi bi-file-earmark"></i> Upgrading from 0.x <i class="bi
+              <a href="relationships.html" class="btn nav__next-page js-nav__next-page
+    btn-primary"><i class="bi bi-file-earmark"></i> Relationships <i class="bi
        bi-caret-right-fill"></i></a>
   
     
@@ -146,29 +158,29 @@
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="how_tags_are_stored" value="2">
-      <a class="js-page-link" href="how_tags_are_stored.html">How Tags Are Stored<span
+                                    <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="vocabulary.html">Vocabulary<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="upgrading" value="3">
-      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x<span
-              class="js-search-score
-              badge
-              bg-info rounded-pill badge-sm"></span></a>
-    </li>
-  
-                                    <li data-page="relationships" value="4">
+                                    <li data-page="relationships" value="3">
       <a class="js-page-link" href="relationships.html">Relationships<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="issues" value="5">
+                                    <li data-page="issues" value="4">
       <a class="js-page-link" href="issues.html">Known Issues<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                    <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
@@ -223,8 +235,8 @@
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="developers" value="13">
-      <a class="js-page-link" href="../developing/developers.html">Developers<span
+                                                          <li data-page="how_tags_are_stored" value="13">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
@@ -261,20 +273,20 @@
       <a class="js-page-link" href="readme.html">Field Tags Module</a>
     </li>
   
-                                <li data-page="how_tags_are_stored" value="2">
-      <a class="js-page-link" href="how_tags_are_stored.html">How Tags Are Stored</a>
+                                <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="vocabulary.html">Vocabulary</a>
     </li>
   
-                                <li data-page="upgrading" value="3">
-      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x</a>
-    </li>
-  
-                                <li data-page="relationships" value="4">
+                                <li data-page="relationships" value="3">
       <a class="js-page-link" href="relationships.html">Relationships</a>
     </li>
   
-                                <li data-page="issues" value="5">
+                                <li data-page="issues" value="4">
       <a class="js-page-link" href="issues.html">Known Issues</a>
+    </li>
+  
+                                <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x</a>
     </li>
   
                                 <li data-page="changelog" value="6">
@@ -314,8 +326,8 @@
                   </ol>
               <h2 class="h4 mt-4">Developing</h2>
         <ol>
-                                <li data-page="developers" value="13">
-      <a class="js-page-link" href="../developing/developers.html">Developers</a>
+                                <li data-page="how_tags_are_stored" value="13">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
     </li>
   
                                 <li data-page="testing" value="14">
@@ -352,13 +364,13 @@
                                     <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="readme.html">Field Tags Module</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="how_tags_are_stored.html">How Tags Are Stored</a>
-                                                <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="upgrading.html">Upgrading from 0.x</a>
+                 data-tags="[]" href="vocabulary.html">Vocabulary</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="relationships.html">Relationships</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="issues.html">Known Issues</a>
+                                                <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="upgrading.html">Upgrading from 0.x</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="changelog.html">Changelog</a>
                                                 <a class="list-group-item list-group-item-action"
@@ -374,7 +386,7 @@
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[&quot;API&quot;]" href="../code/code_examples.html">Code Examples</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="../developing/developers.html">Developers</a>
+                 data-tags="[]" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../developing/testing.html">Testing</a>
                                                 <a class="list-group-item list-group-item-action"

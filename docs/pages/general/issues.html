@@ -32,7 +32,7 @@
 
       </div>
       <div class="header__tags me-3">  </div>
-      <div class="header__page-numbers flex-shrink-1">5
+      <div class="header__page-numbers flex-shrink-1">4
         / 16</div>
     </div>
   </div>
@@ -42,12 +42,10 @@
   <div class="row mb-5 pt-5">
     <article class="col">
       <h1 class="mb-4 text-primary">Known Issues</h1>
-      <h2>Cannot Tag Some Empty Items</h2>
-<p>If you try to add a tag to a textfield that is empty, and save the entity, the tag will not save.</p>
-<p><img class="img-fluid" src="../../images/issue1.png" alt="title" /></p>
-<p>However, if you tag an item and then later remove the value making it empty, the tag remains.</p>
-<h2>Duplicated Entities Error</h2>
-<p>In some cases field_tag entities for a single parent entity may have duplicated deltas; this will cause errors, such as tags not saving.  To fix ...</p>
+      <h2>Empty Items Can't Be Tagged</h2>
+<p>If you type a tag on an empty item, such as an empty text field, and save, the tag is not saved. Drupal drops empty items when it saves, so there is no item to hold the tag.</p>
+<p><img class="img-fluid" src="../../images/issue1.png" alt="An empty text item with the tag &quot;lorem&quot; typed in" /></p>
+<p>Likewise, if you empty a tagged item on the edit form and save, the item is dropped and its tag goes with it.</p>
     </article>
   </div>
 </main>
@@ -57,7 +55,7 @@
               Version:
         <strong>0.7.8</strong>
         &bull;
-                    Last Update: <strong>12/6/2026</strong>
+                    Last Update: <strong>12/28/2026</strong>
           </div>
   </footer>
 
@@ -80,8 +78,8 @@
        aria-controls="table-of-contents"><i class="bi
            bi-list-ol"></i></a>
     
-              <a href="changelog.html" class="btn nav__next-page js-nav__next-page
-    btn-primary"><i class="bi bi-file-earmark"></i> Changelog <i class="bi
+              <a href="upgrading.html" class="btn nav__next-page js-nav__next-page
+    btn-primary"><i class="bi bi-file-earmark"></i> Upgrading from 0.x <i class="bi
        bi-caret-right-fill"></i></a>
   
     
@@ -118,29 +116,29 @@
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="how_tags_are_stored" value="2">
-      <a class="js-page-link" href="how_tags_are_stored.html">How Tags Are Stored<span
+                                    <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="vocabulary.html">Vocabulary<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="upgrading" value="3">
-      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x<span
-              class="js-search-score
-              badge
-              bg-info rounded-pill badge-sm"></span></a>
-    </li>
-  
-                                    <li data-page="relationships" value="4">
+                                    <li data-page="relationships" value="3">
       <a class="js-page-link" href="relationships.html">Relationships<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="issues" value="5">
+                                    <li data-page="issues" value="4">
       <a class="js-page-link" href="issues.html">Known Issues<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                    <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
@@ -195,8 +193,8 @@
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="developers" value="13">
-      <a class="js-page-link" href="../developing/developers.html">Developers<span
+                                                          <li data-page="how_tags_are_stored" value="13">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
@@ -233,20 +231,20 @@
       <a class="js-page-link" href="readme.html">Field Tags Module</a>
     </li>
   
-                                <li data-page="how_tags_are_stored" value="2">
-      <a class="js-page-link" href="how_tags_are_stored.html">How Tags Are Stored</a>
+                                <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="vocabulary.html">Vocabulary</a>
     </li>
   
-                                <li data-page="upgrading" value="3">
-      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x</a>
-    </li>
-  
-                                <li data-page="relationships" value="4">
+                                <li data-page="relationships" value="3">
       <a class="js-page-link" href="relationships.html">Relationships</a>
     </li>
   
-                                <li data-page="issues" value="5">
+                                <li data-page="issues" value="4">
       <a class="js-page-link" href="issues.html">Known Issues</a>
+    </li>
+  
+                                <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x</a>
     </li>
   
                                 <li data-page="changelog" value="6">
@@ -286,8 +284,8 @@
                   </ol>
               <h2 class="h4 mt-4">Developing</h2>
         <ol>
-                                <li data-page="developers" value="13">
-      <a class="js-page-link" href="../developing/developers.html">Developers</a>
+                                <li data-page="how_tags_are_stored" value="13">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
     </li>
   
                                 <li data-page="testing" value="14">
@@ -324,13 +322,13 @@
                                     <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="readme.html">Field Tags Module</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="how_tags_are_stored.html">How Tags Are Stored</a>
-                                                <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="upgrading.html">Upgrading from 0.x</a>
+                 data-tags="[]" href="vocabulary.html">Vocabulary</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="relationships.html">Relationships</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="issues.html">Known Issues</a>
+                                                <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="upgrading.html">Upgrading from 0.x</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="changelog.html">Changelog</a>
                                                 <a class="list-group-item list-group-item-action"
@@ -346,7 +344,7 @@
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[&quot;API&quot;]" href="../code/code_examples.html">Code Examples</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="../developing/developers.html">Developers</a>
+                 data-tags="[]" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../developing/testing.html">Testing</a>
                                                 <a class="list-group-item list-group-item-action"

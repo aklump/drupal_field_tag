@@ -53,17 +53,20 @@
 
 // There are two classes to consider when working with field tags.  The
 // low-level class \Drupal\field_tag\Tags is purely utilitarian and has no
-// dependencies and may be more intuitive in some cases; it has not concept of
-// parent entity.  The other class, which represents the FieldTag entity is
+// dependencies and may be more intuitive in some cases; it has no concept of
+// host entity.  The other class, which represents the FieldTag entity is
 // \Drupal\field_tag\Entity\FieldTag and should also be taken into account.
 
 </code></pre>
 <pre><code class="php">/**
- * Create a field tag object attached to a parent entity.
+ * Create a field tag object attached to a host entity.
+ *
+ * The object is not saved. To save tags, set -&gt;field_tag on the item instead
+ * (below); a save of the host entity keeps one row per item.
  */
 $instance = \Drupal\field_tag\Entity\FieldTag::createFromTags(
   \Drupal\field_tag\Tags::create('foo,bar'),
-  $parent_entity,
+  $host_entity,
   'field_foo',
 );
 
@@ -74,7 +77,7 @@ $instance = \Drupal\field_tag\Entity\FieldTag::createFromTags(
 $array_of_tags = ['foo', 'bar'];
 $instance = \Drupal\field_tag\Entity\FieldTag::createFromTags(
   \Drupal\field_tag\Tags::create(...$array_of_tags),
-  $parent_entity,
+  $host_entity,
   'field_foo',
 );
 TRUE === $instance-&gt;hasTag('foo');
@@ -83,135 +86,86 @@ TRUE === $instance-&gt;hasTag('foo');
 <pre><code class="php">/**
  * Programmatically tagging fields.
  *
- * You must use -&gt;field_tag if you want the entity save operation to persist the
- * values.  You cannot use -&gt;fieldTag for adding tags to be saved in the
- * database.
+ * Set -&gt;field_tag on the item, then save the host entity. The string replaces the
+ * item's tags; an empty string removes them. Items you don't give a field_tag
+ * keep their tags. Changing -&gt;fieldTag saves nothing.
  */
-
 $entity-&gt;get('field_images')-&gt;get(0)-&gt;field_tag = 'foo, bar, baz';
+$entity-&gt;get('field_images')-&gt;get(1)-&gt;field_tag = '';
 $entity-&gt;save();
 
 </code></pre>
 <pre><code class="php">/**
- * Programmatically manipulating field tags.
+ * Reading an item's tags.
  *
- * There are two approaches for working with tags already attached to an
- * entity. Each one has it's merits so review both and then decide which is
- * most
- * appropriate for your use case.
- *
- * The first approach shows loading a given tag entity directly.  This method
- * is nice because if the field is not already tagged--that is the field_tag
- * entity does not yet exist--you still receive a configured instance of a
- * field_tag entity in return (not yet saved, however).
- *
- * In both methods, once the field_tag entity is provided, you work with it the
- * same, using on it's own methods.
+ * A loaded entity already carries its tags: each item of a tagged field has
+ * -&gt;fieldTag, a FieldTag entity, or NULL when the item has no tags.
  */
-$field_tag_entity = \Drupal\field_tag\Entity\FieldTag::loadByParentField($entity, 'field_images', 0);
-
-// Check if a tag exists based on the CSV split.
-$has_tag = $field_tag_entity-&gt;hasTag('hero');
-
-// Get the string value of the field_tag.  Both yield the same result.
-$value = $field_tag_entity-&gt;getValue();
-$value = (string) $field_tag_entity;
-
-// Get an array of tags split by CSV.
-$tags = $field_tag_entity-&gt;all();
-
-</code></pre>
-<pre><code class="php">/**
- * Second approach, first attach all tags to parent, then manipulate.
- *
- * The alternative approach is to attach all field_tags to an entity and then
- * work with them in that context.  An example follows.
- */
-\Drupal::service('field_tag')-&gt;attachTags($entity);
-foreach ($entity-&gt;get('field_images') as $item) {
+foreach ($entity-&gt;get('field_images') as $delta =&gt; $item) {
   if ($field_tag_entity = $item-&gt;fieldTag) {
-    $has_tag = $field_tag_entity-&gt;hasTag();
-    $tags = $field_tag_entity-&gt;all();
+    // Check for one tag; not case-sensitive.
+    $has_tag = $field_tag_entity-&gt;hasTag('hero');
+
+    // The tags as a string; both yield the same result.
     $value = $field_tag_entity-&gt;getValue();
+    $value = (string) $field_tag_entity;
+
+    // The tags as an array.
+    $tags = $field_tag_entity-&gt;all();
   }
 }
 
 </code></pre>
 <pre><code class="php">/**
- * Pluck out a single image tagged by 'hero'.
+ * The stored tags of one field, keyed by position (delta).
+ *
+ * Items without tags are absent from the array.
  */
-$hero_image_references = \Drupal::service('field_tag')
-  -&gt;attachTags($node)
-  -&gt;getItemsTaggedBy('hero', 'field_images');
-if ($hero_image_references &amp;&amp; ($image_file = $hero_images[0]-&gt;get('entity')
-    -&gt;getTarget()
-    -&gt;getEntity())) {
+$by_delta = \Drupal::service('field_tag')
+  -&gt;getFieldTagsByItem($entity, 'field_images');
+$hero_is_first = isset($by_delta[0]) &amp;&amp; $by_delta[0]-&gt;hasTag('hero');
+
+</code></pre>
+<pre><code class="php">/**
+ * Get the file URI of the first image tagged 'hero'.
+ *
+ * getItemsTaggedBy() returns the field items, keyed by position (delta).
+ */
+$hero_items = \Drupal::service('field_tag')
+  -&gt;getItemsTaggedBy('hero', 'field_images', $node);
+$hero_item = reset($hero_items);
+if ($hero_item &amp;&amp; ($image_file = $hero_item-&gt;entity)) {
   $uri = $image_file-&gt;getFileUri();
 }
 
 </code></pre>
 <pre><code class="php">/**
- * Another version, more verbose.
+ * Check whether a paragraph is tagged on its host.
  *
- * Get the image entity and URI of the first image tagged with 'hero'.  It is
- * assumed that $entity has an image reference field: field_images, and field
- * tagging has been configured for that field, and at least one field has been
- * tagged with 'hero'.
+ * In this example, a node has a paragraph reference field, field_paragraphs,
+ * and tagging is set up on that field (on the node, not on the paragraph).
+ * Given the paragraph, check whether its host tagged it 'golden'.
  */
-$hero_image_entity = NULL;
-$hero_image_uri = NULL;
-foreach ($entity-&gt;get('field_images') as $image_item) {
-  if ($image_item-&gt;field_tag &amp;&amp; $image_item-&gt;field_tag-&gt;hasTag('hero')) {
-    $hero_image_entity = $image_item-&gt;get('entity')-&gt;getTarget()-&gt;getValue();
-    $hero_image_uri = $hero_image_entity-&gt;get('uri')-&gt;value;
-    break;
-  }
-}
-
-
-</code></pre>
-<pre><code class="php">/**
- * A complex Paragraphs example.
- *
- * In this example, a node has a paragraph reference as field_paragraphs, which
- * allows multiple items.  Tagging is set up on field_paragraphs.  (That is, on
- * the node, not the paragraph entity.)  When given the paragraph, we check to
- * see if it is tagged on the parent by a given tag and then do something to it.
- */
-$parent = $paragraph-&gt;getParentEntity();
-$parent_field = $paragraph-&gt;get('parent_field_name')-&gt;get(0)-&gt;value;
-$items = \Drupal::service('field_tag')
-  -&gt;attachTags($parent)
-  -&gt;getItemsTaggedBy('golden', $parent_field);
-foreach ($items as $item) {
-  if ($item-&gt;target_id == $paragraph-&gt;id()) {
-    // React to the fact that this paragraph is tagged by 'golden'.
+$is_golden = FALSE;
+foreach (\Drupal::service('field_tag')-&gt;getFieldTagsByParagraph($paragraph) as $field_tag) {
+  if ($field_tag-&gt;hasTag('golden')) {
+    $is_golden = TRUE;
   }
 }
 
 </code></pre>
 <pre><code class="php">/**
- * Getting tags for a referenced paragraph.
+ * Use a tag on a paragraph as its HTML id.
  *
- * In this example we want to find the first tag that begins with '#' to use as
- * an id.  We're assuming that a tag such as "#foo" has been entered on the
- * parent's reference field.
+ * Find the first tag that begins with '#', such as "#downloads", entered on
+ * the host's reference field.
  */
-// First get an array of \Drupal\field_tag\Entity\FieldTag entities.
-$field_tag_entities = $this-&gt;service('field_tag')
-  -&gt;getFieldTagsByParagraph($paragraph);
-
-// Then merge them into a single array of single tag strings.
 $tags = [];
-foreach ($field_tag_entities as $field_tag) {
+foreach (\Drupal::service('field_tag')-&gt;getFieldTagsByParagraph($paragraph) as $field_tag) {
   $tags = array_merge($tags, $field_tag-&gt;all());
 }
-
-// Now we want to get the first tag that begins with '#', so we can use that to
-// render an id attribute.
-$id = array_values(array_filter($tags, function ($tag) {
-  return strpos($tag, '#') === 0;
-}))[0];
+$anchors = array_values(array_filter($tags, fn(string $tag) =&gt; str_starts_with($tag, '#')));
+$id = $anchors ? substr($anchors[0], 1) : NULL;
 
 </code></pre>
 <pre><code class="php">/**
@@ -306,7 +260,7 @@ function hook_field_tag_validation_rules(): array {
               Version:
         <strong>0.7.8</strong>
         &bull;
-                    Last Update: <strong>12/6/2026</strong>
+                    Last Update: <strong>12/28/2026</strong>
           </div>
   </footer>
 
@@ -329,12 +283,12 @@ function hook_field_tag_validation_rules(): array {
        aria-controls="table-of-contents"><i class="bi
            bi-list-ol"></i></a>
     
-              <a href="../developing/developers.html" class="btn nav__next-page js-nav__next-page
-    btn-primary"><i class="bi bi-file-earmark"></i> Developers <i class="bi
+              <a href="../developing/how_tags_are_stored.html" class="btn nav__next-page js-nav__next-page
+    btn-primary"><i class="bi bi-file-earmark"></i> How Tags Are Stored <i class="bi
        bi-caret-right-fill"></i></a>
   
     
-              <a href="../developing/developers.html" class="btn nav__next-chapter btn-secondary ">Developers <i
+              <a href="../developing/how_tags_are_stored.html" class="btn nav__next-chapter btn-secondary ">How Tags Are Stored <i
       class="bi
       bi-caret-right-fill"></i></a>
   
@@ -367,29 +321,29 @@ function hook_field_tag_validation_rules(): array {
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="how_tags_are_stored" value="2">
-      <a class="js-page-link" href="../general/how_tags_are_stored.html">How Tags Are Stored<span
+                                    <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="../general/vocabulary.html">Vocabulary<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="upgrading" value="3">
-      <a class="js-page-link" href="../general/upgrading.html">Upgrading from 0.x<span
-              class="js-search-score
-              badge
-              bg-info rounded-pill badge-sm"></span></a>
-    </li>
-  
-                                    <li data-page="relationships" value="4">
+                                    <li data-page="relationships" value="3">
       <a class="js-page-link" href="../general/relationships.html">Relationships<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="issues" value="5">
+                                    <li data-page="issues" value="4">
       <a class="js-page-link" href="../general/issues.html">Known Issues<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                    <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="../general/upgrading.html">Upgrading from 0.x<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
@@ -444,8 +398,8 @@ function hook_field_tag_validation_rules(): array {
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="developers" value="13">
-      <a class="js-page-link" href="../developing/developers.html">Developers<span
+                                                          <li data-page="how_tags_are_stored" value="13">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
@@ -482,20 +436,20 @@ function hook_field_tag_validation_rules(): array {
       <a class="js-page-link" href="../general/readme.html">Field Tags Module</a>
     </li>
   
-                                <li data-page="how_tags_are_stored" value="2">
-      <a class="js-page-link" href="../general/how_tags_are_stored.html">How Tags Are Stored</a>
+                                <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="../general/vocabulary.html">Vocabulary</a>
     </li>
   
-                                <li data-page="upgrading" value="3">
-      <a class="js-page-link" href="../general/upgrading.html">Upgrading from 0.x</a>
-    </li>
-  
-                                <li data-page="relationships" value="4">
+                                <li data-page="relationships" value="3">
       <a class="js-page-link" href="../general/relationships.html">Relationships</a>
     </li>
   
-                                <li data-page="issues" value="5">
+                                <li data-page="issues" value="4">
       <a class="js-page-link" href="../general/issues.html">Known Issues</a>
+    </li>
+  
+                                <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="../general/upgrading.html">Upgrading from 0.x</a>
     </li>
   
                                 <li data-page="changelog" value="6">
@@ -535,8 +489,8 @@ function hook_field_tag_validation_rules(): array {
                   </ol>
               <h2 class="h4 mt-4">Developing</h2>
         <ol>
-                                <li data-page="developers" value="13">
-      <a class="js-page-link" href="../developing/developers.html">Developers</a>
+                                <li data-page="how_tags_are_stored" value="13">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
     </li>
   
                                 <li data-page="testing" value="14">
@@ -573,13 +527,13 @@ function hook_field_tag_validation_rules(): array {
                                     <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../general/readme.html">Field Tags Module</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="../general/how_tags_are_stored.html">How Tags Are Stored</a>
-                                                <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="../general/upgrading.html">Upgrading from 0.x</a>
+                 data-tags="[]" href="../general/vocabulary.html">Vocabulary</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../general/relationships.html">Relationships</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../general/issues.html">Known Issues</a>
+                                                <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="../general/upgrading.html">Upgrading from 0.x</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../general/changelog.html">Changelog</a>
                                                 <a class="list-group-item list-group-item-action"
@@ -595,7 +549,7 @@ function hook_field_tag_validation_rules(): array {
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[&quot;API&quot;]" href="code_examples.html">Code Examples</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="../developing/developers.html">Developers</a>
+                 data-tags="[]" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../developing/testing.html">Testing</a>
                                                 <a class="list-group-item list-group-item-action"

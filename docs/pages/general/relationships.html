@@ -32,7 +32,7 @@
 
       </div>
       <div class="header__tags me-3">  </div>
-      <div class="header__page-numbers flex-shrink-1">4
+      <div class="header__page-numbers flex-shrink-1">3
         / 16</div>
     </div>
   </div>
@@ -42,11 +42,25 @@
   <div class="row mb-5 pt-5">
     <article class="col">
       <h1 class="mb-4 text-primary">Relationships</h1>
-      <p>The field tag entities are related to a given field on a parent entity, and to a single item of that field: entity + field + item. The item is identified by its target ID when the field references entities (files, images, paragraphs, nodes), and by its position otherwise. See <a href="how_tags_are_stored.html">How Tags Are Stored</a>.</p>
-<p><em>The diagrams below predate 1.0 and show the item as a delta.</em></p>
-<p><img class="img-fluid" src="../../images/relationships.png" alt="relationships" /></p>
-<p>There is a possible further relationship <strong>when the field is an entity reference field</strong> such as a file field or a paragraph. In this case the field tag will be related to the target entity as well.</p>
-<p><img class="img-fluid" src="../../images/relationships_references.png" alt="relationships" /></p>
+      <p>A field tag entity belongs to one item of one field on one <strong>host entity</strong>, the entity that holds the field. The host can be a node, a custom block (<code>block_content</code>) or a paragraph; fields on other entity types can't be tagged.</p>
+<p>The row names the host (in the <code>parent_entity</code> and <code>parent_id</code> columns; the names predate this wording and have nothing to do with the Paragraphs module's parent), the field (<code>field_name</code>), and the item, by <code>item_key</code> and <code>occurrence</code>. Each item has at most one row. See <a href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>.</p>
+<h2>Fields without targets: the key is the position</h2>
+<p>Text, string and link items have no target, so <code>item_key</code> is <code>#N</code> where <code>N</code> is the item's position. Reordering these items moves the tags with the positions.</p>
+<p><img class="img-fluid" src="../../images/relationships.png" alt="Rows on a text field, keyed by position" /></p>
+<h2>Fields with targets: the key is the target</h2>
+<p>When the field references something (images, files, paragraphs, nodes), <code>item_key</code> is the target's ID. The row follows that target wherever it moves in the field. When the same target appears more than once, <code>occurrence</code> tells the copies apart: <code>0</code> for the first, <code>1</code> for the second, and so on.</p>
+<p><img class="img-fluid" src="../../images/relationships_references.png" alt="Rows on an image field, keyed by file ID" /></p>
+<p>If the editor drags file 7 to the top, it moves to position 0, and the <code>thumb</code> row still finds it by key <code>7 · 0</code>. The row also stores the item's position, in its <code>delta</code> column (Drupal's name for position), but only as the last known one.</p>
+<h2>Which entity is the host?</h2>
+<p>The host is the entity whose field has tagging turned on. With paragraphs, that can be either the node or the paragraph, depending on which field you tag.</p>
+<h3>Tagging a node's paragraph field: the node is the host</h3>
+<p><code>field_main_copy</code> is a field on the node, and tagging is on for it. The node holds the tags, and each paragraph is just the item's target. This is the usual case.</p>
+<p><img class="img-fluid" src="../../images/host_node.png" alt="Node 42 is the host; its paragraphs are targets" /></p>
+<h3>Tagging a field on a paragraph: the paragraph is the host</h3>
+<p><code>field_image</code> is a field on the paragraph type, and tagging is on for it. Now paragraph 101 holds the tags. The node's <code>field_main_copy</code> isn't tagged, so the node plays no part.</p>
+<p><img class="img-fluid" src="../../images/host_paragraph.png" alt="Paragraph 101 is the host of its own image field" /></p>
+<p>Both can happen at once, if both fields are tagged. Each field's rows then name that field's own host.</p>
+<p><em>The diagrams are built from <code>knowledge/mermaid/*.mmd</code> when the book is bound.</em></p>
     </article>
   </div>
 </main>
@@ -56,7 +70,7 @@
               Version:
         <strong>0.7.8</strong>
         &bull;
-                    Last Update: <strong>12/6/2026</strong>
+                    Last Update: <strong>12/28/2026</strong>
           </div>
   </footer>
 
@@ -68,7 +82,7 @@
       bi-caret-left-fill"></i> Field Tags Module</a>
   
     
-              <a href="upgrading.html" class="btn nav__prev-page js-nav__prev-page
+              <a href="vocabulary.html" class="btn nav__prev-page js-nav__prev-page
     btn-primary"><i class="bi
       bi-caret-left-fill"></i></a>
   
@@ -117,29 +131,29 @@
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="how_tags_are_stored" value="2">
-      <a class="js-page-link" href="how_tags_are_stored.html">How Tags Are Stored<span
+                                    <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="vocabulary.html">Vocabulary<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="upgrading" value="3">
-      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x<span
-              class="js-search-score
-              badge
-              bg-info rounded-pill badge-sm"></span></a>
-    </li>
-  
-                                    <li data-page="relationships" value="4">
+                                    <li data-page="relationships" value="3">
       <a class="js-page-link" href="relationships.html">Relationships<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="issues" value="5">
+                                    <li data-page="issues" value="4">
       <a class="js-page-link" href="issues.html">Known Issues<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                    <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
@@ -194,8 +208,8 @@
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="developers" value="13">
-      <a class="js-page-link" href="../developing/developers.html">Developers<span
+                                                          <li data-page="how_tags_are_stored" value="13">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
@@ -232,20 +246,20 @@
       <a class="js-page-link" href="readme.html">Field Tags Module</a>
     </li>
   
-                                <li data-page="how_tags_are_stored" value="2">
-      <a class="js-page-link" href="how_tags_are_stored.html">How Tags Are Stored</a>
+                                <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="vocabulary.html">Vocabulary</a>
     </li>
   
-                                <li data-page="upgrading" value="3">
-      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x</a>
-    </li>
-  
-                                <li data-page="relationships" value="4">
+                                <li data-page="relationships" value="3">
       <a class="js-page-link" href="relationships.html">Relationships</a>
     </li>
   
-                                <li data-page="issues" value="5">
+                                <li data-page="issues" value="4">
       <a class="js-page-link" href="issues.html">Known Issues</a>
+    </li>
+  
+                                <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="upgrading.html">Upgrading from 0.x</a>
     </li>
   
                                 <li data-page="changelog" value="6">
@@ -285,8 +299,8 @@
                   </ol>
               <h2 class="h4 mt-4">Developing</h2>
         <ol>
-                                <li data-page="developers" value="13">
-      <a class="js-page-link" href="../developing/developers.html">Developers</a>
+                                <li data-page="how_tags_are_stored" value="13">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
     </li>
   
                                 <li data-page="testing" value="14">
@@ -323,13 +337,13 @@
                                     <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="readme.html">Field Tags Module</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="how_tags_are_stored.html">How Tags Are Stored</a>
-                                                <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="upgrading.html">Upgrading from 0.x</a>
+                 data-tags="[]" href="vocabulary.html">Vocabulary</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="relationships.html">Relationships</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="issues.html">Known Issues</a>
+                                                <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="upgrading.html">Upgrading from 0.x</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="changelog.html">Changelog</a>
                                                 <a class="list-group-item list-group-item-action"
@@ -345,7 +359,7 @@
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[&quot;API&quot;]" href="../code/code_examples.html">Code Examples</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="../developing/developers.html">Developers</a>
+                 data-tags="[]" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../developing/testing.html">Testing</a>
                                                 <a class="list-group-item list-group-item-action"

@@ -55,20 +55,20 @@ $rule = (new Rule())
   -&gt;require(Rule::TAG_MAX_PER_FIELD, 1);
 </code></pre>
 <h2>At Least One Tag on Any Entity</h2>
-<p>Here is the scenario:  You have two fields attached to two entity types. For the node entity type it's used across multiple bundles, and you want this rule to cover all future bundles that have either of those fields; <em>this is pointed out to explain why the rule does not include <code>Rule::BUNDLE</code></em>. However, you only want it to apply to the two current entity types, which is why you see <code>Rule::ENTITY</code>.</p>
-<p>The reason for this rule, is that you've decided to display only some of those files in the teaser and you've designated the <code>teaser</code> tag to indicate this. You want to ensure that every <code>node,user</code> entity has at least one file between those two fields tagged <code>teaser</code>. That way you can display at least one item per node.</p>
+<p>Here is the scenario:  You have two fields attached to two entity types, nodes and custom blocks. For the node entity type it's used across multiple bundles, and you want this rule to cover all future bundles that have either of those fields; <em>this is pointed out to explain why the rule does not include <code>Rule::BUNDLE</code></em>. However, you only want it to apply to the two current entity types, which is why you see <code>Rule::ENTITY</code>.</p>
+<p>The reason for this rule, is that you've decided to display only some of those files in the teaser and you've designated the <code>teaser</code> tag to indicate this. You want to ensure that every node and custom block has at least one file between those two fields tagged <code>teaser</code>. That way you can display at least one item per entity.</p>
 <p>Here's how to write that rule:</p>
 <pre><code class="php">use Drupal\field_tag\Rule;
 
 $rule = (new Rule())
-  -&gt;condition(Rule::ENTITY, ['node', 'user'], 'in')
+  -&gt;condition(Rule::ENTITY, ['node', 'block_content'], 'in')
   -&gt;condition(Rule::HAS_FIELD, ['field_images', 'field_pdfs'], 'in')
   -&gt;require(Rule::TAG_VALUE, 'teaser')
   -&gt;require(Rule::TAGGED_FIELD, ['field_images', 'field_pdfs'], 'in')
   -&gt;require(Rule::TAG_MIN_PER_ENTITY, 1);
 </code></pre>
 <p>Here's how to read it in plain English:</p>
-<blockquote class="blockquote"><p>Any node or user entity that has <code>field_images</code> and/or <code>field_pdfs</code> must have either of those fields tagged at least once with <code>teaser</code>.</p>
+<blockquote class="blockquote"><p>Any node or custom block that has <code>field_images</code> and/or <code>field_pdfs</code> must have either of those fields tagged at least once with <code>teaser</code>.</p>
 </blockquote>
     </article>
   </div>
@@ -79,7 +79,7 @@ $rule = (new Rule())
               Version:
         <strong>0.7.8</strong>
         &bull;
-                    Last Update: <strong>12/6/2026</strong>
+                    Last Update: <strong>12/28/2026</strong>
           </div>
   </footer>
 
@@ -140,29 +140,29 @@ $rule = (new Rule())
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="how_tags_are_stored" value="2">
-      <a class="js-page-link" href="../general/how_tags_are_stored.html">How Tags Are Stored<span
+                                    <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="../general/vocabulary.html">Vocabulary<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="upgrading" value="3">
-      <a class="js-page-link" href="../general/upgrading.html">Upgrading from 0.x<span
-              class="js-search-score
-              badge
-              bg-info rounded-pill badge-sm"></span></a>
-    </li>
-  
-                                    <li data-page="relationships" value="4">
+                                    <li data-page="relationships" value="3">
       <a class="js-page-link" href="../general/relationships.html">Relationships<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                    <li data-page="issues" value="5">
+                                    <li data-page="issues" value="4">
       <a class="js-page-link" href="../general/issues.html">Known Issues<span
+              class="js-search-score
+              badge
+              bg-info rounded-pill badge-sm"></span></a>
+    </li>
+  
+                                    <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="../general/upgrading.html">Upgrading from 0.x<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
@@ -217,8 +217,8 @@ $rule = (new Rule())
               bg-info rounded-pill badge-sm"></span></a>
     </li>
   
-                                                          <li data-page="developers" value="13">
-      <a class="js-page-link" href="../developing/developers.html">Developers<span
+                                                          <li data-page="how_tags_are_stored" value="13">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored<span
               class="js-search-score
               badge
               bg-info rounded-pill badge-sm"></span></a>
@@ -255,20 +255,20 @@ $rule = (new Rule())
       <a class="js-page-link" href="../general/readme.html">Field Tags Module</a>
     </li>
   
-                                <li data-page="how_tags_are_stored" value="2">
-      <a class="js-page-link" href="../general/how_tags_are_stored.html">How Tags Are Stored</a>
+                                <li data-page="vocabulary" value="2">
+      <a class="js-page-link" href="../general/vocabulary.html">Vocabulary</a>
     </li>
   
-                                <li data-page="upgrading" value="3">
-      <a class="js-page-link" href="../general/upgrading.html">Upgrading from 0.x</a>
-    </li>
-  
-                                <li data-page="relationships" value="4">
+                                <li data-page="relationships" value="3">
       <a class="js-page-link" href="../general/relationships.html">Relationships</a>
     </li>
   
-                                <li data-page="issues" value="5">
+                                <li data-page="issues" value="4">
       <a class="js-page-link" href="../general/issues.html">Known Issues</a>
+    </li>
+  
+                                <li data-page="upgrading" value="5">
+      <a class="js-page-link" href="../general/upgrading.html">Upgrading from 0.x</a>
     </li>
   
                                 <li data-page="changelog" value="6">
@@ -308,8 +308,8 @@ $rule = (new Rule())
                   </ol>
               <h2 class="h4 mt-4">Developing</h2>
         <ol>
-                                <li data-page="developers" value="13">
-      <a class="js-page-link" href="../developing/developers.html">Developers</a>
+                                <li data-page="how_tags_are_stored" value="13">
+      <a class="js-page-link" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
     </li>
   
                                 <li data-page="testing" value="14">
@@ -346,13 +346,13 @@ $rule = (new Rule())
                                     <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../general/readme.html">Field Tags Module</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="../general/how_tags_are_stored.html">How Tags Are Stored</a>
-                                                <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="../general/upgrading.html">Upgrading from 0.x</a>
+                 data-tags="[]" href="../general/vocabulary.html">Vocabulary</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../general/relationships.html">Relationships</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../general/issues.html">Known Issues</a>
+                                                <a class="list-group-item list-group-item-action"
+                 data-tags="[]" href="../general/upgrading.html">Upgrading from 0.x</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../general/changelog.html">Changelog</a>
                                                 <a class="list-group-item list-group-item-action"
@@ -368,7 +368,7 @@ $rule = (new Rule())
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[&quot;API&quot;]" href="../code/code_examples.html">Code Examples</a>
                                                 <a class="list-group-item list-group-item-action"
-                 data-tags="[]" href="../developing/developers.html">Developers</a>
+                 data-tags="[]" href="../developing/how_tags_are_stored.html">How Tags Are Stored</a>
                                                 <a class="list-group-item list-group-item-action"
                  data-tags="[]" href="../developing/testing.html">Testing</a>
                                                 <a class="list-group-item list-group-item-action"
