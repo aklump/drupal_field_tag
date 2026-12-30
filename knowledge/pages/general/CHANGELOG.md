@@ -13,6 +13,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - When field_tag_paragraph processes an item, redirect to the node edit form to immediately begin editing.
 
+## [1.0.1] - 2026-12-30
+
+### Changed
+
+- Tests only; the module works the same as 1.0.0. The deprecated `FieldTag::loadByParentField()` now has its own legacy test.
+
 ## [1.0.0] - 2026-12-28
 
 Read _Upgrading from 0.x_ before running `drush updb`.
