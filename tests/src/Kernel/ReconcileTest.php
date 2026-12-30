@@ -196,7 +196,20 @@ class ReconcileTest extends FieldTagKernelTestBase {
 
     $tagged = $service->attachTags($node)->getItemsTaggedBy('alpha', 'field_related');
     $this->assertSame([2], array_keys($tagged));
-    $this->assertSame('gamma', \Drupal\field_tag\Entity\FieldTag::loadByParentField($node, 'field_related', 0)->getValue());
+  }
+
+  /**
+   * The deprecated static loader still finds the tag on the item, until 2.0.0.
+   *
+   * @group legacy
+   */
+  public function testLoadByParentFieldFindsTheTagOfTheItem(): void {
+    $node = $this->createArticle(['alpha', '', 'gamma']);
+    $this->setRelated($this->reload($node), [[2, NULL], [1, NULL], [0, NULL]]);
+
+    $tag = \Drupal\field_tag\Entity\FieldTag::loadByParentField($this->reload($node), 'field_related', 0);
+
+    $this->assertSame('gamma', $tag->getValue());
   }
 
   public function testTheDatabaseRejectsASecondRowForTheSameItem(): void {
