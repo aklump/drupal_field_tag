@@ -45,7 +45,7 @@ Because this is an unpublished, custom Drupal module, the way you install and de
 ### A. Install Standalone
 * Require _field_tag_ at the **root-level**.
     ```
-    composer require drupal/field_tag:^0.7
+    composer require drupal/field_tag:^1.0
     ```
 ---
 ### B. Depend on This Module
@@ -61,7 +61,7 @@ Because this is an unpublished, custom Drupal module, the way you install and de
     ```
 * From the depending module (or theme) directory run:
     ```
-    composer require drupal/field_tag:^0.7 --no-update
+    composer require drupal/field_tag:^1.0 --no-update
     ```
 
 * Add the following to _my_module.info.yml_ in the `dependencies` array:
