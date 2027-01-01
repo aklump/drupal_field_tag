@@ -4,9 +4,9 @@
   <!-- Required meta tags -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-      <link rel="stylesheet" href="../../dist/node_modules/bootstrap/dist/css/bootstrap.css?ver=1.0.1">
-      <link rel="stylesheet" href="../../dist/dist/bootstrap_theme.css?ver=1.0.1">
-      <link rel="stylesheet" href="../../dist/node_modules/bootstrap-icons/font/bootstrap-icons.min.css?ver=1.0.1">
+      <link rel="stylesheet" href="../../dist/node_modules/bootstrap/dist/css/bootstrap.css?ver=1.1.0">
+      <link rel="stylesheet" href="../../dist/dist/bootstrap_theme.css?ver=1.1.0">
+      <link rel="stylesheet" href="../../dist/node_modules/bootstrap-icons/font/bootstrap-icons.min.css?ver=1.1.0">
         <title>Changelog | Field Tags Module</title>
   </head>
 <body class="my-5">
@@ -49,6 +49,12 @@
 <li>When field_tag_paragraph processes an item, redirect to the node edit form to immediately begin editing.</li>
 </ul>
 <h2>[Unreleased]</h2>
+<h2>[1.1.1] - 2027-01-01</h2>
+<h3>Changed</h3>
+<ul>
+<li>The module's weight is now -10 instead of 0, so its tags are stored before other modules respond to a save. Before, a module whose name sorts before <code>field_tag</code> still read the old tags in <code>hook_entity_update()</code>. Run <code>drush updb</code>, then export your configuration: importing an older <code>core.extension.yml</code> sets the weight back to 0.</li>
+</ul>
+<h2>[1.1.0] - 2027-01-01</h2>
 <h3>Added</h3>
 <ul>
 <li><code>FieldTagService::readFieldTagsByItem()</code>, which returns <code>NULL</code> when tags can't be read. Use it when the result may be written back.</li>
@@ -199,7 +205,7 @@
   <footer class="footer d-flex justify-content-center">
     <div class="flex-column justify-content-center">
               Version:
-        <strong>1.0.1</strong>
+        <strong>1.1.0</strong>
         &bull;
                     Last Update: <strong>1/1/2027</strong>
           </div>
@@ -529,9 +535,9 @@
   </div>
 </div>
 
-  <script src="../../dist/node_modules/bootstrap/dist/js/bootstrap.min.js?ver=1.0.1"></script>
-  <script src="../../dist/lunr.js?ver=1.0.1"></script>
-  <script src="../../dist/knowledge.min.js?ver=1.0.1"></script>
+  <script src="../../dist/node_modules/bootstrap/dist/js/bootstrap.min.js?ver=1.1.0"></script>
+  <script src="../../dist/lunr.js?ver=1.1.0"></script>
+  <script src="../../dist/knowledge.min.js?ver=1.1.0"></script>
 
 </body>
 </html>

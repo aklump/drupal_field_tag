@@ -3,7 +3,7 @@ description: 'Allows arbitrary tagging of entity field content instances.'
 package: Fields
 type: module
 core_version_requirement: ^9.5 || ^10 || ^11
-version: 1.1.0
+version: 1.1.1
 php: 8.2
 dependencies:
   - 'drupal:field'
