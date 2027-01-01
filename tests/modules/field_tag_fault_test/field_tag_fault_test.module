@@ -1,0 +1,74 @@
+<?php
+
+/**
+ * @file
+ * Faults that Kernel tests switch on through state.
+ *
+ * - field_tag_fault_test.fail_read: TRUE makes every field_tag entity query
+ *   throw, as a dropped connection or a lock timeout would.
+ * - field_tag_fault_test.fail_write: a tag value; saving a field_tag with that
+ *   value throws.
+ * - field_tag_fault_test.fail_delete: a tag value; deleting a field_tag with
+ *   that value throws.
+ * - field_tag_fault_test.fail_after: TRUE throws after a node's tags are
+ *   stored, while the node is still being saved.
+ * - field_tag_fault_test.save_in_presave: [trigger title, node ID]; saving a
+ *   node with that title first loads and saves the other node.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Database\Query\AlterableInterface;
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\field_tag\Entity\FieldTagInterface;
+use Drupal\node\Entity\Node;
+use Drupal\node\NodeInterface;
+
+/**
+ * Implements hook_query_TAG_alter() for entity_query_field_tag.
+ */
+function field_tag_fault_test_query_entity_query_field_tag_alter(AlterableInterface $query): void {
+  if (\Drupal::state()->get('field_tag_fault_test.fail_read')) {
+    throw new \RuntimeException('Simulated failure while reading tags.');
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_presave() for field_tag.
+ */
+function field_tag_fault_test_field_tag_presave(FieldTagInterface $field_tag): void {
+  if ($field_tag->getValue() === \Drupal::state()->get('field_tag_fault_test.fail_write')) {
+    throw new \RuntimeException('Simulated failure while writing a tag.');
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_predelete() for field_tag.
+ */
+function field_tag_fault_test_field_tag_predelete(FieldTagInterface $field_tag): void {
+  if ($field_tag->getValue() === \Drupal::state()->get('field_tag_fault_test.fail_delete')) {
+    throw new \RuntimeException('Simulated failure while deleting a tag.');
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_presave() for node.
+ */
+function field_tag_fault_test_node_presave(NodeInterface $node): void {
+  [$title, $nid] = \Drupal::state()->get('field_tag_fault_test.save_in_presave', [NULL, NULL]);
+  if ($title !== NULL && $node->label() === $title) {
+    Node::load($nid)->save();
+  }
+}
+
+/**
+ * Implements hook_entity_update().
+ *
+ * The generic hook runs after every hook_node_update(), and this module's
+ * after field_tag's.
+ */
+function field_tag_fault_test_entity_update(EntityInterface $entity): void {
+  if ($entity instanceof NodeInterface && \Drupal::state()->get('field_tag_fault_test.fail_after')) {
+    throw new \RuntimeException('Simulated failure after the tags were stored.');
+  }
+}
