@@ -59,7 +59,11 @@ class EntityUpdate {
       }
       $list = $entity->get($field->getName());
       if ($list instanceof FieldItemListInterface) {
-        $this->reconciler->reconcile($list);
+        if (!$this->reconciler->reconcile($list)) {
+          Drupal::messenger()->addWarning(t('Some tag changes in %field were not saved. Drafts and translations share the tags of the published original, so change them there.', [
+            '%field' => $field->getLabel(),
+          ]));
+        }
       }
     }
     // Bring each item's fieldTag in line with what was just stored.

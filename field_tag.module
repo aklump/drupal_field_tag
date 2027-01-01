@@ -9,6 +9,7 @@ use Drupal\field_tag\Entity\FieldTagInterface;
 use Drupal\field_tag\Event\FieldTagEvents;
 use Drupal\field_tag\Event\TagEvent;
 use Drupal\field_tag\FieldTagService;
+use Drupal\field_tag\Helpers\EntityPresave;
 use Drupal\field_tag\Helpers\EntityUpdate;
 use Drupal\field_tag\Plugin\migrate\source\FieldTagContentEntity;
 use Drupal\field_tag\Tags;
@@ -200,8 +201,13 @@ function field_tag_field_widget_complete_form_alter(&$field_widget_complete_form
   }
 
 
-  $values = $widget->getValues();
+  $values = $widget->getValues($field_widget_complete_form['widget']['#field_parents'] ?? []);
   $field_name = $context['items']->getName();
+  if ($widget->hasReadFailed()) {
+    Drupal::messenger()->addWarning(t('The tags of %field could not be read, so they are hidden. Saving will not change them. Reload the page to try again.', [
+      '%field' => $context['items']->getFieldDefinition()->getLabel(),
+    ]));
+  }
 
   // Add the field tag input to all items in the field when there is a $value
   // set.  The value will only be set on items that have values, so the final
@@ -245,6 +251,15 @@ function field_tag_entity_load(array $entities, $entity_type_id) {
     return;
   }
   $service->attachToEntities($entities);
+}
+
+/**
+ * Implements hook_entity_presave().
+ */
+function field_tag_entity_presave(EntityInterface $entity): void {
+  if ('field_tag' !== $entity->getEntityTypeId()) {
+    (new EntityPresave(Drupal::service('field_tag')))($entity);
+  }
 }
 
 /**

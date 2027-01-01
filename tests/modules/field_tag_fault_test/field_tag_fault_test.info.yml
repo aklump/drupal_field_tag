@@ -1,0 +1,6 @@
+name: 'Field Tag fault test'
+type: module
+description: 'Makes field_tag reads and writes fail on demand, for Kernel tests.'
+package: Testing
+core_version_requirement: ^9.5 || ^10 || ^11
+hidden: true

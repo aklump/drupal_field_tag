@@ -126,26 +126,43 @@ class FieldTagService {
    */
   public function getAllFieldTagsByParent(EntityInterface $parent, ?string $field_name = NULL): array {
     try {
-      $storage = $this->entityTypeManager->getStorage('field_tag');
-      $query = $storage
-        ->getQuery()
-        ->accessCheck(FALSE)
-        ->condition('deleted', 0)
-        ->condition('parent_entity', $parent->getEntityTypeId())
-        ->condition('parent_id', $parent->id());
-      if ($field_name) {
-        $query->condition('field_name', $field_name);
-      }
-      $ids = $query->execute();
-      if (!empty($ids)) {
-        return array_values($storage->loadMultiple($ids));
-      }
+      return $this->loadFieldTagsByParent($parent, $field_name);
     }
     catch (\Exception $exception) {
       $this->logException($exception);
     }
 
     return [];
+  }
+
+  /**
+   * Load the FieldTag entities of a host entity, or throw.
+   *
+   * @param \Drupal\Core\Entity\EntityInterface $parent
+   *   The host entity.
+   * @param string|null $field_name
+   *   Optionally, limit to one field.
+   *
+   * @return \Drupal\field_tag\Entity\FieldTagInterface[]
+   *   The stored field_tag entities; the keys are irrelevant.
+   *
+   * @throws \Exception
+   *   If storage can't be read. An empty array always means "no tags".
+   */
+  private function loadFieldTagsByParent(EntityInterface $parent, ?string $field_name = NULL): array {
+    $storage = $this->entityTypeManager->getStorage('field_tag');
+    $query = $storage
+      ->getQuery()
+      ->accessCheck(FALSE)
+      ->condition('deleted', 0)
+      ->condition('parent_entity', $parent->getEntityTypeId())
+      ->condition('parent_id', $parent->id());
+    if ($field_name) {
+      $query->condition('field_name', $field_name);
+    }
+    $ids = $query->execute();
+
+    return $ids ? array_values($storage->loadMultiple($ids)) : [];
   }
 
   /**
@@ -334,6 +351,35 @@ class FieldTagService {
     }
 
     return self::matchRowsToItems($parent->get($field_name), $this->getAllFieldTagsByParent($parent, $field_name), !$this->isConverted());
+  }
+
+  /**
+   * Like ::getFieldTagsByItem(), but tells "no tags" from "couldn't read".
+   *
+   * Use this wherever the result may be written back, as the edit form does:
+   * taking a failed read for "no tags" would delete them.
+   *
+   * @param \Drupal\Core\Entity\EntityInterface $parent
+   *   The host entity: the entity that holds the tagged field.
+   * @param string $field_name
+   *   A field on $parent.
+   *
+   * @return \Drupal\field_tag\Entity\FieldTagInterface[]|null
+   *   As ::getFieldTagsByItem(), or NULL if the tags couldn't be read. The
+   *   failure is logged.
+   */
+  public function readFieldTagsByItem(EntityInterface $parent, string $field_name): ?array {
+    if (!$parent instanceof FieldableEntityInterface || !$parent->hasField($field_name)) {
+      return [];
+    }
+    try {
+      return self::matchRowsToItems($parent->get($field_name), $this->loadFieldTagsByParent($parent, $field_name), !$this->isConverted());
+    }
+    catch (\Exception $exception) {
+      $this->logException($exception);
+    }
+
+    return NULL;
   }
 
   /**
