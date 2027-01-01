@@ -1,0 +1,6 @@
+name: 'Field Tag order test'
+type: module
+description: 'Reads stored tags on node updates; its name sorts before field_tag.'
+package: Testing
+core_version_requirement: ^9.5 || ^10 || ^11
+hidden: true

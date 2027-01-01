@@ -3,6 +3,34 @@
 use Drupal\Core\Field\BaseFieldDefinition;
 
 /**
+ * The module weight; lower than the default, 0, so field_tag runs early.
+ */
+const FIELD_TAG_WEIGHT = -10;
+
+/**
+ * Implements hook_install().
+ */
+function field_tag_install(bool $is_syncing): void {
+  // While configuration is imported, the weight comes with it.
+  if (!$is_syncing) {
+    _field_tag_set_weight();
+  }
+}
+
+/**
+ * Make field_tag respond to saves before modules that may read its tags.
+ *
+ * Tags are stored in hook_entity_insert() and hook_entity_update(). With equal
+ * weights, a module whose name sorts first would still read the old tags there.
+ */
+function _field_tag_set_weight(): void {
+  $weight = (int) Drupal::config('core.extension')->get('module.field_tag');
+  if ($weight > FIELD_TAG_WEIGHT) {
+    module_set_weight('field_tag', FIELD_TAG_WEIGHT);
+  }
+}
+
+/**
  * Add new 'deleted' field to field_tags.
  */
 function field_tag_update_8001() {
@@ -92,4 +120,13 @@ function field_tag_update_9003() {
   $update_manager->updateEntityType(Drupal::entityTypeManager()->getDefinition('field_tag'));
 
   return t('FieldTag: one row per tagged item is now enforced.');
+}
+
+/**
+ * Run field_tag before other modules, so they see the tags being saved.
+ */
+function field_tag_update_9004() {
+  _field_tag_set_weight();
+
+  return t('FieldTag: the module weight was lowered. Export your configuration, or the next import will undo this.');
 }
