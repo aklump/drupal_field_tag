@@ -4,9 +4,9 @@
   <!-- Required meta tags -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-      <link rel="stylesheet" href="../../dist/node_modules/bootstrap/dist/css/bootstrap.css?ver=1.0.0">
-      <link rel="stylesheet" href="../../dist/dist/bootstrap_theme.css?ver=1.0.0">
-      <link rel="stylesheet" href="../../dist/node_modules/bootstrap-icons/font/bootstrap-icons.min.css?ver=1.0.0">
+      <link rel="stylesheet" href="../../dist/node_modules/bootstrap/dist/css/bootstrap.css?ver=1.0.1">
+      <link rel="stylesheet" href="../../dist/dist/bootstrap_theme.css?ver=1.0.1">
+      <link rel="stylesheet" href="../../dist/node_modules/bootstrap-icons/font/bootstrap-icons.min.css?ver=1.0.1">
         <title>Changelog | Field Tags Module</title>
   </head>
 <body class="my-5">
@@ -47,6 +47,23 @@
 <h2>Todo</h2>
 <ul>
 <li>When field_tag_paragraph processes an item, redirect to the node edit form to immediately begin editing.</li>
+</ul>
+<h2>[Unreleased]</h2>
+<h3>Added</h3>
+<ul>
+<li><code>FieldTagService::readFieldTagsByItem()</code>, which returns <code>NULL</code> when tags can't be read. Use it when the result may be written back.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>Saving a host entity with only tag changes now updates its changed time, as core does for any field change.</li>
+<li>A draft (a revision that isn't the published one) or a translation can add tags to untagged items, but no longer changes or deletes stored tags. The editor is warned when a tag change isn't saved.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>If tags could not be read while an edit form was opening, saving that form deleted them. The tag inputs are now left out, with a warning, and the stored tags are kept.</li>
+<li>An edit form opened before code changed a tag could overwrite it. The form is now stopped, as it is for any other field.</li>
+<li>Removing an item, or clearing its tag, in a draft or a translation deleted the published page's tag.</li>
+<li>Saving the published page deleted the tags of items that only a pending draft or a translation has.</li>
 </ul>
 <h2>[1.0.1] - 2026-12-30</h2>
 <h3>Changed</h3>
@@ -182,9 +199,9 @@
   <footer class="footer d-flex justify-content-center">
     <div class="flex-column justify-content-center">
               Version:
-        <strong>1.0.0</strong>
+        <strong>1.0.1</strong>
         &bull;
-                    Last Update: <strong>12/30/2026</strong>
+                    Last Update: <strong>1/1/2027</strong>
           </div>
   </footer>
 
@@ -512,9 +529,9 @@
   </div>
 </div>
 
-  <script src="../../dist/node_modules/bootstrap/dist/js/bootstrap.min.js?ver=1.0.0"></script>
-  <script src="../../dist/lunr.js?ver=1.0.0"></script>
-  <script src="../../dist/knowledge.min.js?ver=1.0.0"></script>
+  <script src="../../dist/node_modules/bootstrap/dist/js/bootstrap.min.js?ver=1.0.1"></script>
+  <script src="../../dist/lunr.js?ver=1.0.1"></script>
+  <script src="../../dist/knowledge.min.js?ver=1.0.1"></script>
 
 </body>
 </html>
