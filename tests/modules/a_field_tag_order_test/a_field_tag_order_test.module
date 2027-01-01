@@ -1,0 +1,23 @@
+<?php
+
+/**
+ * @file
+ * A module that Drupal would run before field_tag if their weights were equal.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\node\NodeInterface;
+
+/**
+ * Implements hook_entity_update().
+ *
+ * Records the tags stored at this point of the save.
+ */
+function a_field_tag_order_test_entity_update(EntityInterface $entity): void {
+  if ($entity instanceof NodeInterface) {
+    $tags = \Drupal::service('field_tag')->getFieldTagsByItem($entity, 'field_related');
+    \Drupal::state()->set('a_field_tag_order_test.seen', array_map('strval', $tags));
+  }
+}
