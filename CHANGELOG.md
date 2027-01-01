@@ -10,6 +10,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [1.1.1] - 2027-01-01
+
+### Changed
+
+- The module's weight is now -10 instead of 0, so its tags are stored before other modules respond to a save. Before, a module whose name sorts before `field_tag` still read the old tags in `hook_entity_update()`. Run `drush updb`, then export your configuration: importing an older `core.extension.yml` sets the weight back to 0.
+
+## [1.1.0] - 2027-01-01
+
 ### Added
 
 - `FieldTagService::readFieldTagsByItem()`, which returns `NULL` when tags can't be read. Use it when the result may be written back.
