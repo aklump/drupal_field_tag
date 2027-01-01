@@ -4,9 +4,9 @@
   <!-- Required meta tags -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-      <link rel="stylesheet" href="../../dist/node_modules/bootstrap/dist/css/bootstrap.css?ver=1.0.0">
-      <link rel="stylesheet" href="../../dist/dist/bootstrap_theme.css?ver=1.0.0">
-      <link rel="stylesheet" href="../../dist/node_modules/bootstrap-icons/font/bootstrap-icons.min.css?ver=1.0.0">
+      <link rel="stylesheet" href="../../dist/node_modules/bootstrap/dist/css/bootstrap.css?ver=1.0.1">
+      <link rel="stylesheet" href="../../dist/dist/bootstrap_theme.css?ver=1.0.1">
+      <link rel="stylesheet" href="../../dist/node_modules/bootstrap-icons/font/bootstrap-icons.min.css?ver=1.0.1">
         <title>How Tags Are Stored | Field Tags Module</title>
   </head>
 <body class="my-5">
@@ -70,9 +70,11 @@
 <ol>
 <li>An item that <strong>states</strong> tags, i.e. its values include <code>field_tag</code> (a submitted form always does), gets exactly those tags. An empty string removes them.</li>
 <li>An item that doesn't mention <code>field_tag</code> keeps its stored tags untouched.</li>
-<li>A stored row whose item is no longer in the field is deleted.</li>
+<li>A stored row whose item is no longer in the field is deleted, unless a translation or a pending draft still has the item.</li>
 </ol>
+<p>A draft or a translation is the exception: it can only add tags to items that have none. See <em>Revisions and translations</em>.</p>
 <p><code>FieldTagEvents::TAG_ADDED</code> and <code>TAG_REMOVED</code> fire for what actually changed; a save that changes no tags fires nothing.</p>
+<p>Changing a tag updates the host entity's changed time, as changing any field does. That is how Drupal stops an outdated edit form from overwriting newer content. Tags written without saving the host entity don't update it.</p>
 <h2>What a load does</h2>
 <p>Every loaded entity of a tagged bundle gets each item's stored tags, in one query per load. This happens after the entity cache is read, so tags are never stale in the cache.</p>
 <h2>Two properties on a field item</h2>
@@ -92,6 +94,11 @@ $node-&gt;save();
 <p><strong>Use a <code>field_tag</code> entity's ID only within one request.</strong> A save can delete an item's row and create a new one, so the ID can change.</p>
 <h2>Revisions and translations</h2>
 <p>Tags are not revisioned or translated. Every revision and translation of an entity shows the item's <strong>current</strong> tags. Reverting to an older revision keeps tags on the same items, because the items are matched by target, and items that were removed since have no tags.</p>
+<p>Because the tags are shared, only the published original can change or delete them:</p>
+<ul>
+<li><strong>A draft</strong> (a revision that isn't the published one) can tag the items it adds. Other tag changes are not saved, and the editor is told so. Make them when publishing the draft, or afterwards.</li>
+<li><strong>A translation</strong> follows the same rule for a translatable field. If the field isn't translatable, all languages share its items, and any of them can change the tags.</li>
+</ul>
     </article>
   </div>
 </main>
@@ -99,9 +106,9 @@ $node-&gt;save();
   <footer class="footer d-flex justify-content-center">
     <div class="flex-column justify-content-center">
               Version:
-        <strong>1.0.0</strong>
+        <strong>1.0.1</strong>
         &bull;
-                    Last Update: <strong>12/30/2026</strong>
+                    Last Update: <strong>1/1/2027</strong>
           </div>
   </footer>
 
@@ -427,9 +434,9 @@ $node-&gt;save();
   </div>
 </div>
 
-  <script src="../../dist/node_modules/bootstrap/dist/js/bootstrap.min.js?ver=1.0.0"></script>
-  <script src="../../dist/lunr.js?ver=1.0.0"></script>
-  <script src="../../dist/knowledge.min.js?ver=1.0.0"></script>
+  <script src="../../dist/node_modules/bootstrap/dist/js/bootstrap.min.js?ver=1.0.1"></script>
+  <script src="../../dist/lunr.js?ver=1.0.1"></script>
+  <script src="../../dist/knowledge.min.js?ver=1.0.1"></script>
 
 </body>
 </html>
