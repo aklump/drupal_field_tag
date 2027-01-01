@@ -13,6 +13,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - When field_tag_paragraph processes an item, redirect to the node edit form to immediately begin editing.
 
+## [Unreleased]
+
+### Added
+
+- `FieldTagService::readFieldTagsByItem()`, which returns `NULL` when tags can't be read. Use it when the result may be written back.
+
+### Changed
+
+- Saving a host entity with only tag changes now updates its changed time, as core does for any field change.
+- A draft (a revision that isn't the published one) or a translation can add tags to untagged items, but no longer changes or deletes stored tags. The editor is warned when a tag change isn't saved.
+
+### Fixed
+
+- If tags could not be read while an edit form was opening, saving that form deleted them. The tag inputs are now left out, with a warning, and the stored tags are kept.
+- An edit form opened before code changed a tag could overwrite it. The form is now stopped, as it is for any other field.
+- Removing an item, or clearing its tag, in a draft or a translation deleted the published page's tag.
+- Saving the published page deleted the tags of items that only a pending draft or a translation has.
+
 ## [1.0.1] - 2026-12-30
 
 ### Changed

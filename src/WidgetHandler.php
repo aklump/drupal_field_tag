@@ -2,6 +2,7 @@
 
 namespace Drupal\field_tag;
 
+use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Field\FieldItemInterface;
@@ -37,6 +38,11 @@ final class WidgetHandler {
    */
   private FormStateInterface $formState;
 
+  /**
+   * Whether the stored tags couldn't be read for this form.
+   */
+  private bool $readFailed = FALSE;
+
   public function __construct(FormStateInterface $form_state, array $context, AccountInterface $account) {
     $this->formState = $form_state;
     $this->itemList = $context['items'];
@@ -60,11 +66,25 @@ final class WidgetHandler {
    * After the first build, Form API uses each input's own submitted value,
    * which travels with its row; these defaults matter for new rows.
    *
+   * If the stored tags can't be read, no row is given an empty input, because
+   * saving it would clear the item's tags. Only rows whose tags the editor has
+   * already submitted keep their input.
+   *
+   * @param array $field_parents
+   *   The form parents of the field; needed to find what was submitted.
+   *
    * @return string[]
    *   Rows that should show an input, keyed by delta; '' for untagged.
+   *
+   * @see ::hasReadFailed()
    */
-  public function getValues(): array {
+  public function getValues(array $field_parents = []): array {
     $stored = $this->getStoredValues();
+    if ($stored === NULL) {
+      $this->readFailed = TRUE;
+
+      return $this->getSubmittedValues($field_parents);
+    }
     $values = [];
     foreach ($this->itemList as $item) {
       $delta = $item->getName();
@@ -87,16 +107,50 @@ final class WidgetHandler {
   }
 
   /**
-   * @return array
-   *   All stored values keyed by delta.
+   * Whether ::getValues() was unable to read the stored tags.
+   *
+   * @return bool
+   *   TRUE if some tag inputs may be missing for that reason.
    */
-  private function getStoredValues(): array {
+  public function hasReadFailed(): bool {
+    return $this->readFailed;
+  }
+
+  /**
+   * The tags the editor has submitted for this field.
+   *
+   * @param array $field_parents
+   *   The form parents of the field.
+   *
+   * @return string[]
+   *   Keyed by delta; rows submitted without a tag input are absent.
+   */
+  private function getSubmittedValues(array $field_parents): array {
+    $rows = NestedArray::getValue($this->formState->getUserInput(), array_merge($field_parents, [$this->fieldName]));
+    $values = [];
+    foreach (is_array($rows) ? $rows : [] as $delta => $row) {
+      if (is_numeric($delta) && is_array($row) && is_string($row['field_tag'] ?? NULL)) {
+        $values[$delta] = $row['field_tag'];
+      }
+    }
+
+    return $values;
+  }
+
+  /**
+   * @return array|null
+   *   All stored values keyed by delta, or NULL if they couldn't be read.
+   */
+  private function getStoredValues(): ?array {
     $stored_values = [];
     if (!$this->entity || $this->entity->isNew()) {
       return $stored_values;
     }
     $by_delta = \Drupal::service('field_tag')
-      ->getFieldTagsByItem($this->entity, $this->fieldName);
+      ->readFieldTagsByItem($this->entity, $this->fieldName);
+    if ($by_delta === NULL) {
+      return NULL;
+    }
     foreach ($this->itemList as $item) {
       $delta = $item->getName();
       $stored_values[$delta] = isset($by_delta[$delta]) ? $by_delta[$delta]->getValue() : '';

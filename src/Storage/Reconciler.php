@@ -3,6 +3,9 @@
 namespace Drupal\field_tag\Storage;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Entity\RevisionableInterface;
+use Drupal\Core\Entity\RevisionableStorageInterface;
+use Drupal\Core\Entity\TranslatableInterface;
 use Drupal\Core\Field\FieldItemInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\field_tag\Entity\FieldTag;
@@ -21,7 +24,11 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  *   row for that item is created, updated, or (for an empty value) deleted.
  * - An item without "field_tag" leaves its stored tags exactly as they are;
  *   only the row's informational delta is refreshed.
- * - A stored row whose item is no longer in the field is deleted.
+ * - A stored row whose item is no longer in the field is deleted, unless a
+ *   translation or a pending draft of the entity still has the item.
+ * - Tags aren't stored per revision or language, so a draft, or a translation
+ *   of a translatable field, may only add tags to items that have none. The
+ *   published original decides everything else.
  *
  * Rows are matched to items by \Drupal\field_tag\ItemKey, never by position
  * alone, so reordering, inserting or removing items can't move a tag onto
@@ -43,12 +50,18 @@ final class Reconciler {
    *
    * @param \Drupal\Core\Field\FieldItemListInterface $list
    *   The field as it was saved; its host entity must have an ID.
+   *
+   * @return bool
+   *   FALSE if the items state tag changes that were not stored, because $list
+   *   is on a draft or a translation; otherwise TRUE.
    */
-  public function reconcile(FieldItemListInterface $list): void {
+  public function reconcile(FieldItemListInterface $list): bool {
     $parent = $list->getEntity();
     if ($parent->isNew()) {
-      return;
+      return TRUE;
     }
+    $may_change = self::mayChangeStoredTags($list);
+    $all_stored = TRUE;
     $field_name = $list->getFieldDefinition()->getName();
     $stored = $this->loadStored($parent->getEntityTypeId(), (string) $parent->id(), $field_name);
     $keys = ItemKey::forList($list);
@@ -63,6 +76,13 @@ final class Reconciler {
       $seen[$hash] = TRUE;
       $row = $stored[$hash] ?? NULL;
       $stated = self::statedTags($item);
+
+      if ($row && !$may_change) {
+        if ($stated !== NULL && (string) $stated !== (string) Tags::create($row->getValue())) {
+          $all_stored = FALSE;
+        }
+        continue;
+      }
 
       if ($stated === NULL) {
         if ($row && $row->getDelta() !== (int) $delta) {
@@ -103,10 +123,73 @@ final class Reconciler {
       }
     }
 
-    // The item is gone; its tags go with it.
-    foreach (array_diff_key($stored, $seen) as $row) {
-      $row->delete();
+    // The item is gone; its tags go with it, unless another version of the
+    // entity still shows it.
+    $gone = array_diff_key($stored, $seen);
+    if ($gone && $may_change) {
+      foreach (array_diff_key($gone, $this->hashesInOtherVersions($list)) as $row) {
+        $row->delete();
+      }
     }
+
+    return $all_stored;
+  }
+
+  /**
+   * Whether saving this field may change or delete stored tags.
+   *
+   * @param \Drupal\Core\Field\FieldItemListInterface $list
+   *   The field as it was saved.
+   *
+   * @return bool
+   *   FALSE for a draft (a revision that isn't the default one), and for a
+   *   translation, unless its languages all share the field's items.
+   */
+  public static function mayChangeStoredTags(FieldItemListInterface $list): bool {
+    $parent = $list->getEntity();
+    if ($parent instanceof RevisionableInterface && !$parent->isDefaultRevision()) {
+      return FALSE;
+    }
+
+    return !$parent instanceof TranslatableInterface
+      || $parent->isDefaultTranslation()
+      || !$list->getFieldDefinition()->isTranslatable();
+  }
+
+  /**
+   * The items that the entity's translations and pending draft have.
+   *
+   * @param \Drupal\Core\Field\FieldItemListInterface $list
+   *   The field as it was saved.
+   *
+   * @return bool[]
+   *   TRUE for each item, keyed by ItemKey::hash().
+   */
+  private function hashesInOtherVersions(FieldItemListInterface $list): array {
+    $parent = $list->getEntity();
+    $versions = [$parent];
+    $storage = $this->entityTypeManager->getStorage($parent->getEntityTypeId());
+    if ($parent instanceof RevisionableInterface && $parent->getEntityType()->isRevisionable() && $storage instanceof RevisionableStorageInterface) {
+      $latest_id = $storage->getLatestRevisionId($parent->id());
+      if ($latest_id && (int) $latest_id > (int) $parent->getRevisionId()) {
+        $versions[] = $storage->loadRevision($latest_id);
+      }
+    }
+    $field_name = $list->getFieldDefinition()->getName();
+    $hashes = [];
+    foreach (array_filter($versions) as $version) {
+      $languages = $version instanceof TranslatableInterface ? array_keys($version->getTranslationLanguages()) : [NULL];
+      foreach ($languages as $langcode) {
+        $translation = $langcode === NULL ? $version : $version->getTranslation($langcode);
+        foreach (ItemKey::forList($translation->get($field_name)) as [$item_key, $occurrence]) {
+          if ($item_key !== NULL) {
+            $hashes[ItemKey::hash($item_key, $occurrence)] = TRUE;
+          }
+        }
+      }
+    }
+
+    return $hashes;
   }
 
   /**

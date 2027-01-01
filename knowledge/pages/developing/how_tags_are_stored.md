@@ -33,9 +33,13 @@ When a host entity is saved, each tagged field is reconciled item by item:
 
 1. An item that **states** tags, i.e. its values include `field_tag` (a submitted form always does), gets exactly those tags. An empty string removes them.
 2. An item that doesn't mention `field_tag` keeps its stored tags untouched.
-3. A stored row whose item is no longer in the field is deleted.
+3. A stored row whose item is no longer in the field is deleted, unless a translation or a pending draft still has the item.
+
+A draft or a translation is the exception: it can only add tags to items that have none. See _Revisions and translations_.
 
 `FieldTagEvents::TAG_ADDED` and `TAG_REMOVED` fire for what actually changed; a save that changes no tags fires nothing.
+
+Changing a tag updates the host entity's changed time, as changing any field does. That is how Drupal stops an outdated edit form from overwriting newer content. Tags written without saving the host entity don't update it.
 
 ## What a load does
 
@@ -60,3 +64,8 @@ $node->save();
 ## Revisions and translations
 
 Tags are not revisioned or translated. Every revision and translation of an entity shows the item's **current** tags. Reverting to an older revision keeps tags on the same items, because the items are matched by target, and items that were removed since have no tags.
+
+Because the tags are shared, only the published original can change or delete them:
+
+- **A draft** (a revision that isn't the published one) can tag the items it adds. Other tag changes are not saved, and the editor is told so. Make them when publishing the draft, or afterwards.
+- **A translation** follows the same rule for a translatable field. If the field isn't translatable, all languages share its items, and any of them can change the tags.
